@@ -192,6 +192,11 @@ const DonationSection = ({ site }) => {
   }, []);
 
   const handleDonation = async () => {
+    if (!donationAmount || donationAmount <= 0) {
+      alert('Please enter a valid donation amount');
+      return;
+    }
+
     try {
       const response = await axios.post(`${API}/donations/create`, {
         amount: donationAmount,
@@ -208,6 +213,10 @@ const DonationSection = ({ site }) => {
         // Reset form
         setDonorInfo({ name: '', email: '', message: '' });
         setDonationAmount(25);
+        // Refresh donation stats
+        window.location.reload();
+      } else {
+        alert('Donation processed successfully! Thank you for your support.');
       }
     } catch (error) {
       console.error('Donation failed:', error);
