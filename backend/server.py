@@ -119,6 +119,7 @@ class DashboardStats(BaseModel):
 class MODService:
     def __init__(self):
         self.client = openai.OpenAI(api_key=os.environ.get('OPENAI_API_KEY'))
+        # Remove any proxies configuration that might be causing issues
     
     async def generate_synaptag(self, content: str, media_type: str = "text", context: str = None) -> List[str]:
         """Generate intelligent tags for content using MOD AI"""
