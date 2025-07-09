@@ -1,38 +1,232 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
 .App {
-    text-align: center;
+  text-align: center;
 }
 
 .App-logo {
-    height: 40vmin;
-    pointer-events: none;
+  height: 40vmin;
+  pointer-events: none;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-    .App-logo {
-        animation: App-logo-spin infinite 20s linear;
-    }
+  .App-logo {
+    animation: App-logo-spin infinite 20s linear;
+  }
 }
 
 .App-header {
-    background-color: #0f0f10;
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    font-size: calc(10px + 2vmin);
-    color: white;
+  background-color: #282c34;
+  padding: 20px;
+  color: white;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: calc(10px + 2vmin);
 }
 
 .App-link {
-    color: #61dafb;
+  color: #61dafb;
 }
 
 @keyframes App-logo-spin {
-    from {
-        transform: rotate(0deg);
-    }
-    to {
-        transform: rotate(360deg);
-    }
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Custom styles for SynapTECH ecosystem */
+.hero-gradient {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+}
+
+.card-hover {
+  transition: transform 0.2s ease-in-out;
+}
+
+.card-hover:hover {
+  transform: translateY(-2px);
+}
+
+.donation-amount-btn {
+  transition: all 0.2s ease-in-out;
+}
+
+.donation-amount-btn:hover {
+  transform: scale(1.05);
+}
+
+.progress-bar {
+  background: linear-gradient(90deg, #4ade80 0%, #22c55e 100%);
+  border-radius: 999px;
+  height: 8px;
+}
+
+.site-transition {
+  transition: all 0.3s ease-in-out;
+}
+
+.modal-backdrop {
+  backdrop-filter: blur(4px);
+}
+
+/* Responsive design improvements */
+@media (max-width: 768px) {
+  .hero-title {
+    font-size: 2.5rem;
+  }
+  
+  .hero-subtitle {
+    font-size: 1.25rem;
+  }
+}
+
+/* Loading animations */
+.loading-spinner {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+/* Custom button styles */
+.btn-primary {
+  @apply bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-4 rounded-lg transition-colors duration-200;
+}
+
+.btn-secondary {
+  @apply bg-gray-200 hover:bg-gray-300 text-gray-800 font-semibold py-2 px-4 rounded-lg transition-colors duration-200;
+}
+
+.btn-success {
+  @apply bg-green-600 hover:bg-green-700 text-white font-semibold py-2 px-4 rounded-lg transition-colors duration-200;
+}
+
+/* Dashboard specific styles */
+.dashboard-card {
+  @apply bg-white rounded-lg shadow-sm p-6 hover:shadow-md transition-shadow duration-200;
+}
+
+.dashboard-stat {
+  @apply text-center;
+}
+
+.dashboard-stat-value {
+  @apply text-3xl font-bold mb-2;
+}
+
+.dashboard-stat-label {
+  @apply text-gray-600 text-sm;
+}
+
+/* Memory spaces specific styles */
+.memory-space-card {
+  @apply bg-white rounded-lg shadow-sm p-4 hover:shadow-md transition-shadow duration-200 border-l-4 border-blue-500;
+}
+
+.memory-space-title {
+  @apply text-lg font-semibold text-gray-900 mb-2;
+}
+
+.memory-space-description {
+  @apply text-gray-600 text-sm;
+}
+
+/* Donation form styles */
+.donation-form {
+  @apply bg-gray-50 rounded-lg p-6 max-w-md mx-auto;
+}
+
+.donation-amount-grid {
+  @apply grid grid-cols-2 gap-2 mb-4;
+}
+
+.donation-amount-preset {
+  @apply px-4 py-2 rounded-md text-center font-medium transition-colors duration-200;
+}
+
+.donation-amount-preset.selected {
+  @apply bg-blue-600 text-white;
+}
+
+.donation-amount-preset.unselected {
+  @apply bg-gray-200 text-gray-700 hover:bg-gray-300;
+}
+
+/* Site-specific color themes */
+.site-synaptech {
+  --primary-color: #2563eb;
+  --primary-bg: #eff6ff;
+}
+
+.site-cryptocure {
+  --primary-color: #059669;
+  --primary-bg: #ecfdf5;
+}
+
+.site-neuroquest {
+  --primary-color: #7c3aed;
+  --primary-bg: #f3e8ff;
+}
+
+.site-modme {
+  --primary-color: #4338ca;
+  --primary-bg: #eef2ff;
+}
+
+.site-spaces {
+  --primary-color: #db2777;
+  --primary-bg: #fdf2f8;
+}
+
+/* Accessibility improvements */
+.focus-visible {
+  @apply outline-none ring-2 ring-blue-500 ring-offset-2;
+}
+
+button:focus-visible {
+  @apply outline-none ring-2 ring-blue-500 ring-offset-2;
+}
+
+input:focus-visible {
+  @apply outline-none ring-2 ring-blue-500 ring-offset-2;
+}
+
+/* Animation classes */
+.fade-in {
+  animation: fadeIn 0.5s ease-in-out;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.slide-in {
+  animation: slideIn 0.5s ease-in-out;
+}
+
+@keyframes slideIn {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(0); }
+}
+
+/* Print styles */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  
+  .print-only {
+    display: block !important;
+  }
 }

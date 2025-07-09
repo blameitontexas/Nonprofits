@@ -1,53 +1,651 @@
-import { useEffect } from "react";
-import "./App.css";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
-import axios from "axios";
+import React, { useState, useEffect } from 'react';
+import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import axios from 'axios';
+import './App.css';
+
+// Icons
+import { Heart, Brain, Users, Database, Coins, ChevronRight, Shield, Zap, Globe, DollarSign, User, BarChart3, Settings, LogOut, Menu, X } from 'lucide-react';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
 
-const Home = () => {
-  const helloWorldApi = async () => {
+// Context for user authentication
+const AuthContext = React.createContext();
+
+// Auth Provider
+const AuthProvider = ({ children }) => {
+  const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    // Check for stored user
+    const storedUser = localStorage.getItem('synaptech_user');
+    if (storedUser) {
+      setUser(JSON.parse(storedUser));
+    }
+    setLoading(false);
+  }, []);
+
+  const login = async (email, password) => {
     try {
-      const response = await axios.get(`${API}/`);
-      console.log(response.data.message);
-    } catch (e) {
-      console.error(e, `errored out requesting / api`);
+      const response = await axios.post(`${API}/auth/login`, { email, password });
+      const userData = response.data.user;
+      setUser(userData);
+      localStorage.setItem('synaptech_user', JSON.stringify(userData));
+      return userData;
+    } catch (error) {
+      throw error;
     }
   };
 
-  useEffect(() => {
-    helloWorldApi();
-  }, []);
+  const logout = () => {
+    setUser(null);
+    localStorage.removeItem('synaptech_user');
+  };
+
+  const register = async (email, username, password) => {
+    try {
+      const response = await axios.post(`${API}/auth/register`, { email, username, password });
+      return response.data;
+    } catch (error) {
+      throw error;
+    }
+  };
 
   return (
-    <div>
-      <header className="App-header">
-        <a
-          className="App-link"
-          href="https://emergent.sh"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <img src="https://avatars.githubusercontent.com/in/1201222?s=120&u=2686cf91179bbafbc7a71bfbc43004cf9ae1acea&v=4" />
-        </a>
-        <p className="mt-5">Building something incredible ~!</p>
-      </header>
+    <AuthContext.Provider value={{ user, login, logout, register, loading }}>
+      {children}
+    </AuthContext.Provider>
+  );
+};
+
+// Header Component
+const Header = ({ site, onLoginClick }) => {
+  const { user, logout } = React.useContext(AuthContext);
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+
+  const siteConfigs = {
+    synaptech: { title: 'SynapTECH', color: 'text-blue-600', bgColor: 'bg-blue-50' },
+    cryptocure: { title: 'CryptoCure', color: 'text-green-600', bgColor: 'bg-green-50' },
+    neuroquest: { title: 'NeuroQuest', color: 'text-purple-600', bgColor: 'bg-purple-50' },
+    modme: { title: 'MOD', color: 'text-indigo-600', bgColor: 'bg-indigo-50' },
+    spaces: { title: 'SynapSPACE', color: 'text-pink-600', bgColor: 'bg-pink-50' }
+  };
+
+  const config = siteConfigs[site] || siteConfigs.synaptech;
+
+  return (
+    <header className={`${config.bgColor} shadow-sm`}>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="flex justify-between items-center py-4">
+          <div className="flex items-center space-x-2">
+            <Brain className={`h-8 w-8 ${config.color}`} />
+            <h1 className={`text-2xl font-bold ${config.color}`}>{config.title}</h1>
+          </div>
+          
+          <nav className="hidden md:flex items-center space-x-6">
+            <a href="#about" className="text-gray-700 hover:text-gray-900">About</a>
+            <a href="#donate" className="text-gray-700 hover:text-gray-900">Donate</a>
+            <a href="#research" className="text-gray-700 hover:text-gray-900">Research</a>
+            
+            {user ? (
+              <div className="flex items-center space-x-4">
+                <span className="text-gray-700">Welcome, {user.username}</span>
+                <button
+                  onClick={() => window.location.href = '/dashboard'}
+                  className="bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700"
+                >
+                  Dashboard
+                </button>
+                <button
+                  onClick={logout}
+                  className="text-gray-700 hover:text-gray-900"
+                >
+                  <LogOut className="h-5 w-5" />
+                </button>
+              </div>
+            ) : (
+              <button
+                onClick={onLoginClick}
+                className="bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700"
+              >
+                Login
+              </button>
+            )}
+          </nav>
+
+          <button
+            className="md:hidden"
+            onClick={() => setIsMenuOpen(!isMenuOpen)}
+          >
+            {isMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+          </button>
+        </div>
+      </div>
+    </header>
+  );
+};
+
+// Hero Section
+const HeroSection = ({ site }) => {
+  const [siteContent, setSiteContent] = useState(null);
+
+  useEffect(() => {
+    const fetchContent = async () => {
+      try {
+        const response = await axios.get(`${API}/sites/${site}/content`);
+        setSiteContent(response.data);
+      } catch (error) {
+        console.error('Failed to fetch site content:', error);
+      }
+    };
+
+    fetchContent();
+  }, [site]);
+
+  if (!siteContent) return null;
+
+  return (
+    <section className="bg-gradient-to-br from-blue-50 to-indigo-100 py-16">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="text-center">
+          <h1 className="text-4xl md:text-6xl font-bold text-gray-900 mb-6">
+            {siteContent.title}
+          </h1>
+          <p className="text-xl md:text-2xl text-gray-600 mb-8">
+            {siteContent.subtitle}
+          </p>
+          <p className="text-lg text-gray-700 max-w-3xl mx-auto mb-12">
+            {siteContent.mission}
+          </p>
+          <div className="flex flex-col sm:flex-row gap-4 justify-center">
+            <button className="bg-blue-600 text-white px-8 py-3 rounded-lg font-semibold hover:bg-blue-700 transition-colors">
+              Get Started
+            </button>
+            <button className="bg-green-600 text-white px-8 py-3 rounded-lg font-semibold hover:bg-green-700 transition-colors">
+              Donate Now
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+};
+
+// Donation Section
+const DonationSection = ({ site }) => {
+  const [donationStats, setDonationStats] = useState(null);
+  const [donationAmount, setDonationAmount] = useState(25);
+  const [donorInfo, setDonorInfo] = useState({ name: '', email: '', message: '' });
+
+  useEffect(() => {
+    const fetchStats = async () => {
+      try {
+        const response = await axios.get(`${API}/donations/stats`);
+        setDonationStats(response.data);
+      } catch (error) {
+        console.error('Failed to fetch donation stats:', error);
+      }
+    };
+
+    fetchStats();
+  }, []);
+
+  const handleDonation = async () => {
+    try {
+      const response = await axios.post(`${API}/donations/create`, {
+        amount: donationAmount,
+        currency: 'USD',
+        payment_method: 'stripe',
+        site_source: site,
+        donor_name: donorInfo.name,
+        donor_email: donorInfo.email,
+        message: donorInfo.message
+      });
+
+      // In a real app, you would handle Stripe payment here
+      alert('Donation processed successfully! Thank you for your support.');
+    } catch (error) {
+      console.error('Donation failed:', error);
+      alert('Donation failed. Please try again.');
+    }
+  };
+
+  return (
+    <section id="donate" className="py-16 bg-white">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="text-center mb-12">
+          <h2 className="text-3xl font-bold text-gray-900 mb-4">Support Our Mission</h2>
+          <p className="text-lg text-gray-600">
+            Your contribution helps advance neurological health research and support those in need.
+          </p>
+          {donationStats && (
+            <div className="mt-8 bg-blue-50 rounded-lg p-6">
+              <div className="grid grid-cols-2 gap-4 text-center">
+                <div>
+                  <p className="text-3xl font-bold text-blue-600">${donationStats.total_donations?.toLocaleString()}</p>
+                  <p className="text-gray-600">Total Raised</p>
+                </div>
+                <div>
+                  <p className="text-3xl font-bold text-green-600">{donationStats.donation_count}</p>
+                  <p className="text-gray-600">Donors</p>
+                </div>
+              </div>
+              <p className="mt-4 text-gray-700 italic">{donationStats.impact_message}</p>
+            </div>
+          )}
+        </div>
+
+        <div className="max-w-md mx-auto bg-gray-50 rounded-lg p-6">
+          <h3 className="text-xl font-semibold mb-4">Make a Donation</h3>
+          
+          <div className="mb-4">
+            <label className="block text-sm font-medium text-gray-700 mb-2">Amount</label>
+            <div className="flex gap-2 mb-2">
+              {[25, 50, 100, 250].map(amount => (
+                <button
+                  key={amount}
+                  onClick={() => setDonationAmount(amount)}
+                  className={`px-4 py-2 rounded ${donationAmount === amount ? 'bg-blue-600 text-white' : 'bg-gray-200'}`}
+                >
+                  ${amount}
+                </button>
+              ))}
+            </div>
+            <input
+              type="number"
+              value={donationAmount}
+              onChange={(e) => setDonationAmount(Number(e.target.value))}
+              className="w-full p-2 border rounded-md"
+              placeholder="Custom amount"
+            />
+          </div>
+
+          <div className="mb-4">
+            <input
+              type="text"
+              placeholder="Your Name (Optional)"
+              value={donorInfo.name}
+              onChange={(e) => setDonorInfo({...donorInfo, name: e.target.value})}
+              className="w-full p-2 border rounded-md mb-2"
+            />
+            <input
+              type="email"
+              placeholder="Your Email (Optional)"
+              value={donorInfo.email}
+              onChange={(e) => setDonorInfo({...donorInfo, email: e.target.value})}
+              className="w-full p-2 border rounded-md mb-2"
+            />
+            <textarea
+              placeholder="Message (Optional)"
+              value={donorInfo.message}
+              onChange={(e) => setDonorInfo({...donorInfo, message: e.target.value})}
+              className="w-full p-2 border rounded-md"
+              rows="3"
+            />
+          </div>
+
+          <button
+            onClick={handleDonation}
+            className="w-full bg-green-600 text-white py-3 rounded-md font-semibold hover:bg-green-700 transition-colors"
+          >
+            Donate ${donationAmount}
+          </button>
+        </div>
+      </div>
+    </section>
+  );
+};
+
+// Features Section
+const FeaturesSection = ({ site }) => {
+  const features = {
+    synaptech: [
+      { icon: <Brain className="h-8 w-8" />, title: 'Neurological Research', description: 'Cutting-edge research in memory restoration and cognitive health.' },
+      { icon: <Heart className="h-8 w-8" />, title: 'Compassionate Care', description: 'Patient-centered approach to neurological health challenges.' },
+      { icon: <Globe className="h-8 w-8" />, title: 'Global Impact', description: 'Reaching communities worldwide with innovative solutions.' }
+    ],
+    cryptocure: [
+      { icon: <Coins className="h-8 w-8" />, title: 'Crypto Donations', description: 'Secure cryptocurrency donation processing for global accessibility.' },
+      { icon: <Shield className="h-8 w-8" />, title: 'Secure Wallets', description: 'Specially designed hard wallets for users with memory challenges.' },
+      { icon: <Zap className="h-8 w-8" />, title: 'Fast Processing', description: 'Lightning-fast transaction processing and fund management.' }
+    ],
+    neuroquest: [
+      { icon: <Brain className="h-8 w-8" />, title: 'Cognitive Training', description: 'Gamified exercises to improve memory and cognitive function.' },
+      { icon: <BarChart3 className="h-8 w-8" />, title: 'Progress Tracking', description: 'Detailed analytics and progress monitoring.' },
+      { icon: <Users className="h-8 w-8" />, title: 'Community Support', description: 'Connect with others on similar journeys.' }
+    ],
+    modme: [
+      { icon: <Database className="h-8 w-8" />, title: 'Data Analytics', description: 'Advanced AI-powered research analytics and insights.' },
+      { icon: <Brain className="h-8 w-8" />, title: 'AI Models', description: 'Sophisticated machine learning models for health research.' },
+      { icon: <Users className="h-8 w-8" />, title: 'Collaboration', description: 'Seamless collaboration tools for research teams.' }
+    ],
+    spaces: [
+      { icon: <Users className="h-8 w-8" />, title: 'Collaborative Memory', description: 'Work together to reconstruct and preserve memories.' },
+      { icon: <Heart className="h-8 w-8" />, title: 'Emotional Support', description: 'Create positive memories while helping each other remember.' },
+      { icon: <Shield className="h-8 w-8" />, title: 'Privacy First', description: 'Granular privacy controls for sensitive memory sharing.' }
+    ]
+  };
+
+  const siteFeatures = features[site] || features.synaptech;
+
+  return (
+    <section id="about" className="py-16 bg-gray-50">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="text-center mb-12">
+          <h2 className="text-3xl font-bold text-gray-900 mb-4">Why Choose Us</h2>
+          <p className="text-lg text-gray-600">
+            Experience the future of neurological health technology.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+          {siteFeatures.map((feature, index) => (
+            <div key={index} className="text-center p-6 bg-white rounded-lg shadow-sm">
+              <div className="text-blue-600 mb-4 flex justify-center">
+                {feature.icon}
+              </div>
+              <h3 className="text-xl font-semibold text-gray-900 mb-2">{feature.title}</h3>
+              <p className="text-gray-600">{feature.description}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+};
+
+// Login Modal
+const LoginModal = ({ isOpen, onClose }) => {
+  const [isLogin, setIsLogin] = useState(true);
+  const [formData, setFormData] = useState({ email: '', password: '', username: '' });
+  const [loading, setLoading] = useState(false);
+  const { login, register } = React.useContext(AuthContext);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+
+    try {
+      if (isLogin) {
+        await login(formData.email, formData.password);
+      } else {
+        await register(formData.email, formData.username, formData.password);
+        alert('Registration successful! Please login.');
+        setIsLogin(true);
+      }
+      onClose();
+    } catch (error) {
+      alert(isLogin ? 'Login failed' : 'Registration failed');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+      <div className="bg-white rounded-lg p-6 w-full max-w-md mx-4">
+        <div className="flex justify-between items-center mb-4">
+          <h2 className="text-xl font-semibold">{isLogin ? 'Login' : 'Register'}</h2>
+          <button onClick={onClose} className="text-gray-500 hover:text-gray-700">
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit}>
+          <div className="mb-4">
+            <label className="block text-sm font-medium text-gray-700 mb-2">Email</label>
+            <input
+              type="email"
+              required
+              value={formData.email}
+              onChange={(e) => setFormData({...formData, email: e.target.value})}
+              className="w-full p-2 border rounded-md"
+            />
+          </div>
+
+          {!isLogin && (
+            <div className="mb-4">
+              <label className="block text-sm font-medium text-gray-700 mb-2">Username</label>
+              <input
+                type="text"
+                required
+                value={formData.username}
+                onChange={(e) => setFormData({...formData, username: e.target.value})}
+                className="w-full p-2 border rounded-md"
+              />
+            </div>
+          )}
+
+          <div className="mb-4">
+            <label className="block text-sm font-medium text-gray-700 mb-2">Password</label>
+            <input
+              type="password"
+              required
+              value={formData.password}
+              onChange={(e) => setFormData({...formData, password: e.target.value})}
+              className="w-full p-2 border rounded-md"
+            />
+          </div>
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full bg-blue-600 text-white py-2 rounded-md font-semibold hover:bg-blue-700 disabled:opacity-50"
+          >
+            {loading ? 'Processing...' : (isLogin ? 'Login' : 'Register')}
+          </button>
+        </form>
+
+        <div className="mt-4 text-center">
+          <button
+            onClick={() => setIsLogin(!isLogin)}
+            className="text-blue-600 hover:text-blue-800"
+          >
+            {isLogin ? 'Need an account? Register' : 'Already have an account? Login'}
+          </button>
+        </div>
+      </div>
     </div>
   );
 };
 
+// Dashboard Component
+const Dashboard = () => {
+  const { user, logout } = React.useContext(AuthContext);
+  const [dashboardData, setDashboardData] = useState(null);
+  const [activeTab, setActiveTab] = useState('overview');
+
+  useEffect(() => {
+    const fetchDashboardData = async () => {
+      try {
+        const response = await axios.get(`${API}/dashboard/stats`);
+        setDashboardData(response.data);
+      } catch (error) {
+        console.error('Failed to fetch dashboard data:', error);
+      }
+    };
+
+    fetchDashboardData();
+  }, []);
+
+  if (!user) {
+    return <Navigate to="/" replace />;
+  }
+
+  return (
+    <div className="min-h-screen bg-gray-100">
+      <div className="bg-white shadow-sm">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex justify-between items-center py-4">
+            <h1 className="text-2xl font-bold text-gray-900">
+              {user.role === 'admin' ? 'Admin Dashboard' : 'User Dashboard'}
+            </h1>
+            <div className="flex items-center space-x-4">
+              <span className="text-gray-700">Welcome, {user.username}</span>
+              <button
+                onClick={logout}
+                className="bg-red-600 text-white px-4 py-2 rounded-md hover:bg-red-700"
+              >
+                Logout
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+          <div className="bg-white rounded-lg shadow p-6">
+            <h3 className="text-lg font-semibold text-gray-900 mb-4">Navigation</h3>
+            <nav className="space-y-2">
+              <button
+                onClick={() => setActiveTab('overview')}
+                className={`w-full text-left px-3 py-2 rounded ${activeTab === 'overview' ? 'bg-blue-100 text-blue-600' : 'text-gray-700 hover:bg-gray-100'}`}
+              >
+                Overview
+              </button>
+              <button
+                onClick={() => setActiveTab('donations')}
+                className={`w-full text-left px-3 py-2 rounded ${activeTab === 'donations' ? 'bg-blue-100 text-blue-600' : 'text-gray-700 hover:bg-gray-100'}`}
+              >
+                Donations
+              </button>
+              <button
+                onClick={() => setActiveTab('memory-spaces')}
+                className={`w-full text-left px-3 py-2 rounded ${activeTab === 'memory-spaces' ? 'bg-blue-100 text-blue-600' : 'text-gray-700 hover:bg-gray-100'}`}
+              >
+                Memory Spaces
+              </button>
+              <a href="/synaptech" className="block w-full text-left px-3 py-2 rounded text-gray-700 hover:bg-gray-100">
+                SynapTECH.org
+              </a>
+              <a href="/cryptocure" className="block w-full text-left px-3 py-2 rounded text-gray-700 hover:bg-gray-100">
+                CryptoCure.org
+              </a>
+              <a href="/neuroquest" className="block w-full text-left px-3 py-2 rounded text-gray-700 hover:bg-gray-100">
+                NeuroQuest.org
+              </a>
+              <a href="/modme" className="block w-full text-left px-3 py-2 rounded text-gray-700 hover:bg-gray-100">
+                Modme.io
+              </a>
+              <a href="/spaces" className="block w-full text-left px-3 py-2 rounded text-gray-700 hover:bg-gray-100">
+                SynapSPACE
+              </a>
+            </nav>
+          </div>
+
+          <div className="md:col-span-3">
+            {activeTab === 'overview' && dashboardData && (
+              <div className="space-y-6">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div className="bg-white rounded-lg shadow p-6">
+                    <h3 className="text-lg font-semibold text-gray-900 mb-2">Total Donations</h3>
+                    <p className="text-3xl font-bold text-green-600">${dashboardData.total_donations.toLocaleString()}</p>
+                  </div>
+                  <div className="bg-white rounded-lg shadow p-6">
+                    <h3 className="text-lg font-semibold text-gray-900 mb-2">Users</h3>
+                    <p className="text-3xl font-bold text-blue-600">{dashboardData.user_count}</p>
+                  </div>
+                  <div className="bg-white rounded-lg shadow p-6">
+                    <h3 className="text-lg font-semibold text-gray-900 mb-2">Memory Spaces</h3>
+                    <p className="text-3xl font-bold text-purple-600">{dashboardData.memory_spaces}</p>
+                  </div>
+                </div>
+
+                <div className="bg-white rounded-lg shadow p-6">
+                  <h3 className="text-lg font-semibold text-gray-900 mb-4">Recent Activity</h3>
+                  <div className="space-y-3">
+                    {dashboardData.recent_activities.slice(0, 5).map((activity, index) => (
+                      <div key={index} className="flex items-center justify-between p-3 bg-gray-50 rounded">
+                        <div>
+                          <p className="font-medium">{activity.type === 'donation' ? 'New Donation' : 'Memory Space Created'}</p>
+                          <p className="text-sm text-gray-600">
+                            {activity.type === 'donation' 
+                              ? `$${activity.data.amount} from ${activity.data.donor_name || 'Anonymous'}`
+                              : `"${activity.data.title}" by user`
+                            }
+                          </p>
+                        </div>
+                        <span className="text-xs text-gray-500">
+                          {new Date(activity.data.created_at).toLocaleDateString()}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {activeTab === 'donations' && (
+              <div className="bg-white rounded-lg shadow p-6">
+                <h3 className="text-lg font-semibold text-gray-900 mb-4">Donation Management</h3>
+                <p className="text-gray-600">Donation tracking and management features coming soon...</p>
+              </div>
+            )}
+
+            {activeTab === 'memory-spaces' && (
+              <div className="bg-white rounded-lg shadow p-6">
+                <h3 className="text-lg font-semibold text-gray-900 mb-4">Memory Spaces</h3>
+                <p className="text-gray-600">Memory space management features coming soon...</p>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// Main Site Component
+const MainSite = ({ site }) => {
+  const [showLoginModal, setShowLoginModal] = useState(false);
+
+  return (
+    <div className="min-h-screen bg-white">
+      <Header site={site} onLoginClick={() => setShowLoginModal(true)} />
+      <HeroSection site={site} />
+      <FeaturesSection site={site} />
+      <DonationSection site={site} />
+      
+      <footer className="bg-gray-800 text-white py-8">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center">
+            <p className="text-gray-400">
+              © 2024 SynapTECH Research Foundation. All rights reserved.
+            </p>
+            <p className="text-gray-400 mt-2">
+              Advancing neurological health through innovation and compassion.
+            </p>
+          </div>
+        </div>
+      </footer>
+
+      <LoginModal isOpen={showLoginModal} onClose={() => setShowLoginModal(false)} />
+    </div>
+  );
+};
+
+// Main App Component
 function App() {
   return (
-    <div className="App">
-      <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<Home />}>
-            <Route index element={<Home />} />
-          </Route>
-        </Routes>
-      </BrowserRouter>
-    </div>
+    <AuthProvider>
+      <Router>
+        <div className="App">
+          <Routes>
+            <Route path="/" element={<MainSite site="synaptech" />} />
+            <Route path="/synaptech" element={<MainSite site="synaptech" />} />
+            <Route path="/cryptocure" element={<MainSite site="cryptocure" />} />
+            <Route path="/neuroquest" element={<MainSite site="neuroquest" />} />
+            <Route path="/modme" element={<MainSite site="modme" />} />
+            <Route path="/spaces" element={<MainSite site="spaces" />} />
+            <Route path="/dashboard" element={<Dashboard />} />
+          </Routes>
+        </div>
+      </Router>
+    </AuthProvider>
   );
 }
 
