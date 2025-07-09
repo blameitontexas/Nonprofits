@@ -864,16 +864,51 @@ const MainSite = ({ site }) => {
       <Header site={site} onLoginClick={() => setShowLoginModal(true)} />
       <HeroSection site={site} />
       <FeaturesSection site={site} />
+      <ResearchSection site={site} />
       <DonationSection site={site} />
       
-      <footer className="bg-gray-800 text-white py-8">
+      <footer className="bg-gray-800 text-white py-12">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center">
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
+            <div className="col-span-2">
+              <div className="flex items-center space-x-3 mb-4">
+                <Brain className="h-8 w-8 text-blue-400" />
+                <h3 className="text-xl font-bold">SynapTECH Research Foundation</h3>
+              </div>
+              <p className="text-gray-400 leading-relaxed">
+                Advancing neurological health through innovation and compassion. 
+                Using modern technology to help people wherever possible.
+              </p>
+            </div>
+            
+            <div>
+              <h4 className="font-semibold mb-4">Quick Links</h4>
+              <ul className="space-y-2 text-gray-400">
+                <li><button onClick={() => document.getElementById('about').scrollIntoView({ behavior: 'smooth' })} className="hover:text-white transition-colors">About</button></li>
+                <li><button onClick={() => document.getElementById('research').scrollIntoView({ behavior: 'smooth' })} className="hover:text-white transition-colors">Research</button></li>
+                <li><button onClick={() => document.getElementById('donate').scrollIntoView({ behavior: 'smooth' })} className="hover:text-white transition-colors">Donate</button></li>
+                <li><button onClick={() => setShowLoginModal(true)} className="hover:text-white transition-colors">Login</button></li>
+              </ul>
+            </div>
+            
+            <div>
+              <h4 className="font-semibold mb-4">Our Platforms</h4>
+              <ul className="space-y-2 text-gray-400">
+                <li><button onClick={() => window.location.href = '/synaptech'} className="hover:text-white transition-colors">SynapTECH</button></li>
+                <li><button onClick={() => window.location.href = '/cryptocure'} className="hover:text-white transition-colors">CryptoCure</button></li>
+                <li><button onClick={() => window.location.href = '/neuroquest'} className="hover:text-white transition-colors">NeuroQuest</button></li>
+                <li><button onClick={() => window.location.href = '/modme'} className="hover:text-white transition-colors">MOD Research</button></li>
+                <li><button onClick={() => window.location.href = '/spaces'} className="hover:text-white transition-colors">SynapSPACE</button></li>
+              </ul>
+            </div>
+          </div>
+          
+          <div className="border-t border-gray-700 mt-8 pt-8 text-center">
             <p className="text-gray-400">
               © 2024 SynapTECH Research Foundation. All rights reserved.
             </p>
             <p className="text-gray-400 mt-2">
-              Advancing neurological health through innovation and compassion.
+              Transforming lives through cutting-edge research and compassionate care.
             </p>
           </div>
         </div>
