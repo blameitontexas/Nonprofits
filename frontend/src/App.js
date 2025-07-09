@@ -263,24 +263,50 @@ const HeroSection = ({ site }) => {
 
   if (!siteContent) return null;
 
+  const siteColors = {
+    synaptech: 'from-blue-600 to-blue-800',
+    cryptocure: 'from-green-600 to-green-800',
+    neuroquest: 'from-purple-600 to-purple-800',
+    modme: 'from-indigo-600 to-indigo-800',
+    spaces: 'from-pink-600 to-pink-800'
+  };
+
+  const bgGradient = siteColors[site] || siteColors.synaptech;
+
   return (
-    <section className="bg-gradient-to-br from-blue-50 to-indigo-100 py-16">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <section className={`bg-gradient-to-r ${bgGradient} text-white py-20 relative overflow-hidden`}>
+      {/* Background Pattern */}
+      <div className="absolute inset-0 opacity-10">
+        <div className="absolute inset-0 bg-repeat" style={{
+          backgroundImage: `url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.1'%3E%3Ccircle cx='30' cy='30' r='2'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")`
+        }} />
+      </div>
+      
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
         <div className="text-center">
-          <h1 className="text-4xl md:text-6xl font-bold text-gray-900 mb-6">
+          <div className="mb-8">
+            <Brain className="h-16 w-16 mx-auto mb-4 text-white" />
+          </div>
+          <h1 className="text-4xl md:text-6xl font-bold mb-6 leading-tight">
             {siteContent.title}
           </h1>
-          <p className="text-xl md:text-2xl text-gray-600 mb-8">
+          <p className="text-xl md:text-2xl mb-8 text-blue-100">
             {siteContent.subtitle}
           </p>
-          <p className="text-lg text-gray-700 max-w-3xl mx-auto mb-12">
+          <p className="text-lg max-w-3xl mx-auto mb-12 text-blue-50 leading-relaxed">
             {siteContent.mission}
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <button className="bg-blue-600 text-white px-8 py-3 rounded-lg font-semibold hover:bg-blue-700 transition-colors">
-              Get Started
+            <button 
+              onClick={() => document.getElementById('about').scrollIntoView({ behavior: 'smooth' })}
+              className="bg-white text-blue-600 px-8 py-4 rounded-lg font-semibold hover:bg-blue-50 transition-all transform hover:scale-105 shadow-lg"
+            >
+              Learn More
             </button>
-            <button className="bg-green-600 text-white px-8 py-3 rounded-lg font-semibold hover:bg-green-700 transition-colors">
+            <button 
+              onClick={() => document.getElementById('donate').scrollIntoView({ behavior: 'smooth' })}
+              className="bg-green-600 text-white px-8 py-4 rounded-lg font-semibold hover:bg-green-700 transition-all transform hover:scale-105 shadow-lg"
+            >
               Donate Now
             </button>
           </div>
