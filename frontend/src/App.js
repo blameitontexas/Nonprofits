@@ -203,8 +203,12 @@ const DonationSection = ({ site }) => {
         message: donorInfo.message
       });
 
-      // In a real app, you would handle Stripe payment here
-      alert('Donation processed successfully! Thank you for your support.');
+      if (response.data.status === 'success') {
+        alert(`${response.data.message} - Thank you for your $${donationAmount} donation!`);
+        // Reset form
+        setDonorInfo({ name: '', email: '', message: '' });
+        setDonationAmount(25);
+      }
     } catch (error) {
       console.error('Donation failed:', error);
       alert('Donation failed. Please try again.');
