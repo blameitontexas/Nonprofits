@@ -374,16 +374,17 @@ const LoginModal = ({ isOpen, onClose }) => {
       if (isLogin) {
         const userData = await login(formData.email, formData.password);
         alert(`Welcome back, ${userData.username}!`);
+        onClose();
         // Redirect to dashboard after successful login
         setTimeout(() => {
           window.location.href = '/dashboard';
-        }, 1000);
+        }, 500);
       } else {
         await register(formData.email, formData.username, formData.password);
         alert('Registration successful! Please login.');
         setIsLogin(true);
+        setFormData({ email: '', password: '', username: '' });
       }
-      onClose();
     } catch (error) {
       console.error('Auth error:', error);
       alert(isLogin ? 'Login failed - please check your credentials' : 'Registration failed - email may already exist');
