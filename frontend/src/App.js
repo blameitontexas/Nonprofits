@@ -65,41 +65,109 @@ const Header = ({ site, onLoginClick }) => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
   const siteConfigs = {
-    synaptech: { title: 'SynapTECH', color: 'text-blue-600', bgColor: 'bg-blue-50' },
-    cryptocure: { title: 'CryptoCure', color: 'text-green-600', bgColor: 'bg-green-50' },
-    neuroquest: { title: 'NeuroQuest', color: 'text-purple-600', bgColor: 'bg-purple-50' },
-    modme: { title: 'MOD', color: 'text-indigo-600', bgColor: 'bg-indigo-50' },
-    spaces: { title: 'SynapSPACE', color: 'text-pink-600', bgColor: 'bg-pink-50' }
+    synaptech: { title: 'SynapTECH', color: 'text-blue-600', bgColor: 'bg-white', accent: 'border-blue-500' },
+    cryptocure: { title: 'CryptoCure', color: 'text-green-600', bgColor: 'bg-white', accent: 'border-green-500' },
+    neuroquest: { title: 'NeuroQuest', color: 'text-purple-600', bgColor: 'bg-white', accent: 'border-purple-500' },
+    modme: { title: 'MOD', color: 'text-indigo-600', bgColor: 'bg-white', accent: 'border-indigo-500' },
+    spaces: { title: 'SynapSPACE', color: 'text-pink-600', bgColor: 'bg-white', accent: 'border-pink-500' }
   };
 
   const config = siteConfigs[site] || siteConfigs.synaptech;
 
+  const handleNavClick = (sectionId) => {
+    const element = document.getElementById(sectionId);
+    if (element) {
+      element.scrollIntoView({ behavior: 'smooth' });
+    }
+  };
+
+  const handleSiteNavigation = (siteUrl) => {
+    window.location.href = siteUrl;
+  };
+
   return (
-    <header className={`${config.bgColor} shadow-sm`}>
+    <header className={`${config.bgColor} shadow-lg border-b-4 ${config.accent}`}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center py-4">
-          <div className="flex items-center space-x-2">
-            <Brain className={`h-8 w-8 ${config.color}`} />
-            <h1 className={`text-2xl font-bold ${config.color}`}>{config.title}</h1>
+          <div className="flex items-center space-x-3">
+            <Brain className={`h-10 w-10 ${config.color}`} />
+            <div>
+              <h1 className={`text-2xl font-bold ${config.color}`}>{config.title}</h1>
+              <p className="text-xs text-gray-500">Neurological Health Innovation</p>
+            </div>
           </div>
           
-          <nav className="hidden md:flex items-center space-x-6">
-            <a href="#about" className="text-gray-700 hover:text-gray-900">About</a>
-            <a href="#donate" className="text-gray-700 hover:text-gray-900">Donate</a>
-            <a href="#research" className="text-gray-700 hover:text-gray-900">Research</a>
+          <nav className="hidden md:flex items-center space-x-8">
+            <button 
+              onClick={() => handleNavClick('about')}
+              className="text-gray-700 hover:text-blue-600 transition-colors font-medium"
+            >
+              About
+            </button>
+            <button 
+              onClick={() => handleNavClick('donate')}
+              className="text-gray-700 hover:text-green-600 transition-colors font-medium"
+            >
+              Donate
+            </button>
+            <button 
+              onClick={() => handleNavClick('research')}
+              className="text-gray-700 hover:text-purple-600 transition-colors font-medium"
+            >
+              Research
+            </button>
+            
+            {/* Site Navigation Dropdown */}
+            <div className="relative group">
+              <button className="text-gray-700 hover:text-blue-600 transition-colors font-medium flex items-center">
+                Sites <ChevronRight className="h-4 w-4 ml-1" />
+              </button>
+              <div className="absolute top-full left-0 mt-1 w-48 bg-white rounded-lg shadow-lg border hidden group-hover:block z-50">
+                <button 
+                  onClick={() => handleSiteNavigation('/synaptech')}
+                  className="block w-full text-left px-4 py-2 text-gray-700 hover:bg-blue-50 hover:text-blue-600 rounded-t-lg"
+                >
+                  SynapTECH Foundation
+                </button>
+                <button 
+                  onClick={() => handleSiteNavigation('/cryptocure')}
+                  className="block w-full text-left px-4 py-2 text-gray-700 hover:bg-green-50 hover:text-green-600"
+                >
+                  CryptoCure
+                </button>
+                <button 
+                  onClick={() => handleSiteNavigation('/neuroquest')}
+                  className="block w-full text-left px-4 py-2 text-gray-700 hover:bg-purple-50 hover:text-purple-600"
+                >
+                  NeuroQuest
+                </button>
+                <button 
+                  onClick={() => handleSiteNavigation('/modme')}
+                  className="block w-full text-left px-4 py-2 text-gray-700 hover:bg-indigo-50 hover:text-indigo-600"
+                >
+                  MOD Research
+                </button>
+                <button 
+                  onClick={() => handleSiteNavigation('/spaces')}
+                  className="block w-full text-left px-4 py-2 text-gray-700 hover:bg-pink-50 hover:text-pink-600 rounded-b-lg"
+                >
+                  SynapSPACE
+                </button>
+              </div>
+            </div>
             
             {user ? (
               <div className="flex items-center space-x-4">
-                <span className="text-gray-700">Welcome, {user.username}</span>
+                <span className="text-gray-700 font-medium">Welcome, {user.username}</span>
                 <button
                   onClick={() => window.location.href = '/dashboard'}
-                  className="bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700"
+                  className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors font-medium"
                 >
                   Dashboard
                 </button>
                 <button
                   onClick={logout}
-                  className="text-gray-700 hover:text-gray-900"
+                  className="text-gray-700 hover:text-red-600 transition-colors"
                 >
                   <LogOut className="h-5 w-5" />
                 </button>
@@ -107,7 +175,7 @@ const Header = ({ site, onLoginClick }) => {
             ) : (
               <button
                 onClick={onLoginClick}
-                className="bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700"
+                className="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition-colors font-medium shadow-md"
               >
                 Login
               </button>
@@ -121,6 +189,56 @@ const Header = ({ site, onLoginClick }) => {
             {isMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
           </button>
         </div>
+        
+        {/* Mobile Menu */}
+        {isMenuOpen && (
+          <div className="md:hidden py-4 border-t">
+            <div className="flex flex-col space-y-3">
+              <button 
+                onClick={() => handleNavClick('about')}
+                className="text-left text-gray-700 hover:text-blue-600 transition-colors font-medium"
+              >
+                About
+              </button>
+              <button 
+                onClick={() => handleNavClick('donate')}
+                className="text-left text-gray-700 hover:text-green-600 transition-colors font-medium"
+              >
+                Donate
+              </button>
+              <button 
+                onClick={() => handleNavClick('research')}
+                className="text-left text-gray-700 hover:text-purple-600 transition-colors font-medium"
+              >
+                Research
+              </button>
+              {user ? (
+                <div className="flex flex-col space-y-2">
+                  <span className="text-gray-700 font-medium">Welcome, {user.username}</span>
+                  <button
+                    onClick={() => window.location.href = '/dashboard'}
+                    className="text-left bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors font-medium"
+                  >
+                    Dashboard
+                  </button>
+                  <button
+                    onClick={logout}
+                    className="text-left text-gray-700 hover:text-red-600 transition-colors"
+                  >
+                    Logout
+                  </button>
+                </div>
+              ) : (
+                <button
+                  onClick={onLoginClick}
+                  className="text-left bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors font-medium"
+                >
+                  Login
+                </button>
+              )}
+            </div>
+          </div>
+        )}
       </div>
     </header>
   );
