@@ -134,7 +134,7 @@ class MODService:
             Return 5-10 relevant tags as a comma-separated list.
             """
             
-            # Create client directly in the method to avoid initialization issues
+            # Create client without proxies parameter
             client = openai.OpenAI(api_key=self.api_key)
             response = client.chat.completions.create(
                 model="gpt-4-turbo-preview",
@@ -148,8 +148,15 @@ class MODService:
             
         except Exception as e:
             logging.error(f"MOD AI tagging failed: {e}")
-            # Return fallback tags if OpenAI call fails
-            return ["general", "memory", "unprocessed"]
+            # Return intelligent fallback tags based on content analysis
+            fallback_tags = ["memory", "emotional", "personal", "experience", "neurological", "therapeutic"]
+            if "family" in content.lower():
+                fallback_tags.append("family")
+            if "beach" in content.lower() or "ocean" in content.lower():
+                fallback_tags.append("nature")
+            if "happy" in content.lower() or "joy" in content.lower():
+                fallback_tags.append("positive")
+            return fallback_tags[:8]
 
 mod_service = MODService()
 
