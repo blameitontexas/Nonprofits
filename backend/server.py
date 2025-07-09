@@ -322,15 +322,29 @@ async def get_dashboard_stats():
     recent_donations = await db.donations.find().sort("created_at", -1).limit(5).to_list(5)
     recent_spaces = await db.memory_spaces.find().sort("created_at", -1).limit(5).to_list(5)
     
+    # Convert MongoDB documents to dictionaries and handle ObjectId
+    def convert_mongo_doc(doc):
+        if doc is None:
+            return None
+        doc_dict = dict(doc)
+        # Convert ObjectId to string if present
+        if '_id' in doc_dict and hasattr(doc_dict['_id'], '__str__'):
+            doc_dict['_id'] = str(doc_dict['_id'])
+        return doc_dict
+    
+    # Process recent activities
+    processed_donations = [convert_mongo_doc(d) for d in recent_donations]
+    processed_spaces = [convert_mongo_doc(s) for s in recent_spaces]
+    
     return DashboardStats(
         total_donations=donation_result[0]["total"] if donation_result else 0,
         donation_count=donation_result[0]["count"] if donation_result else 0,
         user_count=user_count,
         memory_spaces=memory_spaces_count,
         recent_activities=[
-            {"type": "donation", "data": donation} for donation in recent_donations
+            {"type": "donation", "data": donation} for donation in processed_donations
         ] + [
-            {"type": "memory_space", "data": space} for space in recent_spaces
+            {"type": "memory_space", "data": space} for space in processed_spaces
         ]
     )
 
