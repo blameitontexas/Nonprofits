@@ -1,3 +1,6 @@
+import React from 'react';
+import { Brain, Heart, Users, Database, Coins, Shield, Zap, Globe, BarChart3 } from 'lucide-react';
+
 // Features Section
 const FeaturesSection = ({ site }) => {
   const features = {
@@ -55,3 +58,5 @@ const FeaturesSection = ({ site }) => {
     </section>
   );
 };
+
+export default FeaturesSection;
