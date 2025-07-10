@@ -168,11 +168,15 @@ async def register(user_data: UserCreate):
     if existing_user:
         raise HTTPException(status_code=400, detail="User already exists")
     
+    # Check if this is the admin email to give admin role
+    role = UserRole.ADMIN if user_data.email == "admin@synaptech.org" else UserRole.USER
+    
     # Simple password hashing (in production, use proper hashing)
     user = User(
         email=user_data.email,
         username=user_data.username,
-        password_hash=f"hashed_{user_data.password}"
+        password_hash=f"hashed_{user_data.password}",
+        role=role
     )
     
     await db.users.insert_one(user.dict())
