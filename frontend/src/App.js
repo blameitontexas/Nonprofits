@@ -871,7 +871,7 @@ const Dashboard = () => {
           <div className="md:col-span-3">
             {activeTab === 'overview' && dashboardData && (
               <div className="space-y-6">
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                   <div className="bg-white rounded-lg shadow p-6">
                     <h3 className="text-lg font-semibold text-gray-900 mb-2">Total Donations</h3>
                     <p className="text-3xl font-bold text-green-600">${dashboardData.total_donations.toLocaleString()}</p>
@@ -884,6 +884,10 @@ const Dashboard = () => {
                     <h3 className="text-lg font-semibold text-gray-900 mb-2">Memory Spaces</h3>
                     <p className="text-3xl font-bold text-purple-600">{dashboardData.memory_spaces}</p>
                   </div>
+                  <div className="bg-white rounded-lg shadow p-6">
+                    <h3 className="text-lg font-semibold text-gray-900 mb-2">Health Data</h3>
+                    <p className="text-3xl font-bold text-pink-600">{dashboardData.health_data_points || 0}</p>
+                  </div>
                 </div>
 
                 <div className="bg-white rounded-lg shadow p-6">
@@ -892,16 +896,29 @@ const Dashboard = () => {
                     {dashboardData.recent_activities.slice(0, 5).map((activity, index) => (
                       <div key={index} className="flex items-center justify-between p-3 bg-gray-50 rounded">
                         <div>
-                          <p className="font-medium">{activity.type === 'donation' ? 'New Donation' : 'Memory Space Created'}</p>
+                          <p className="font-medium">
+                            {activity.type === 'donation' ? 'New Donation' : 
+                             activity.type === 'memory_space' ? 'Memory Space Created' :
+                             activity.type === 'health_data' ? 'Health Data Synced' : 'Activity'}
+                          </p>
                           <p className="text-sm text-gray-600">
                             {activity.type === 'donation' 
                               ? `$${activity.data.amount} from ${activity.data.donor_name || 'Anonymous'}`
-                              : `"${activity.data.title}" by user`
+                              : activity.type === 'memory_space'
+                              ? `"${activity.data.title}" by user`
+                              : activity.type === 'health_data'
+                              ? `${activity.data.data_type} data point added`
+                              : 'Recent activity'
                             }
                           </p>
                         </div>
                         <span className="text-xs text-gray-500">
-                          {new Date(activity.data.created_at).toLocaleDateString()}
+                          {activity.data.created_at 
+                            ? new Date(activity.data.created_at).toLocaleDateString()
+                            : activity.data.timestamp
+                            ? new Date(activity.data.timestamp).toLocaleDateString()
+                            : 'Recent'
+                          }
                         </span>
                       </div>
                     ))}
@@ -910,17 +927,108 @@ const Dashboard = () => {
               </div>
             )}
 
-            {activeTab === 'donations' && (
-              <div className="bg-white rounded-lg shadow p-6">
-                <h3 className="text-lg font-semibold text-gray-900 mb-4">Donation Management</h3>
-                <p className="text-gray-600">Donation tracking and management features coming soon...</p>
+            {activeTab === 'chat' && (
+              <div className="space-y-6">
+                <div className="bg-white rounded-lg shadow p-6">
+                  <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
+                    <MessageCircle className="h-6 w-6 mr-2 text-blue-600" />
+                    Chat with MOD - AI Assistant
+                  </h3>
+                  <ConversationMemory userId={user.id} />
+                </div>
+              </div>
+            )}
+
+            {activeTab === 'health' && (
+              <div className="space-y-6">
+                <div className="bg-white rounded-lg shadow p-6">
+                  <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
+                    <Heart className="h-6 w-6 mr-2 text-red-600" />
+                    Health Dashboard
+                  </h3>
+                  <HealthDashboard userId={user.id} />
+                </div>
               </div>
             )}
 
             {activeTab === 'memory-spaces' && (
-              <div className="bg-white rounded-lg shadow p-6">
-                <h3 className="text-lg font-semibold text-gray-900 mb-4">Memory Spaces</h3>
-                <p className="text-gray-600">Memory space management features coming soon...</p>
+              <div className="space-y-6">
+                <div className="bg-white rounded-lg shadow p-6">
+                  <div className="flex justify-between items-center mb-4">
+                    <h3 className="text-lg font-semibold text-gray-900 flex items-center">
+                      <Users className="h-6 w-6 mr-2 text-purple-600" />
+                      Memory Spaces
+                    </h3>
+                    <button 
+                      onClick={() => setShowCreateMemorySpace(true)}
+                      className="bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700 flex items-center"
+                    >
+                      <Plus className="h-4 w-4 mr-2" />
+                      Create Memory Space
+                    </button>
+                  </div>
+                  <MemorySpacesManager userId={user.id} />
+                </div>
+              </div>
+            )}
+
+            {activeTab === 'users' && user.role === 'admin' && (
+              <div className="space-y-6">
+                <div className="bg-white rounded-lg shadow p-6">
+                  <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
+                    <Users className="h-6 w-6 mr-2 text-blue-600" />
+                    User Management
+                  </h3>
+                  <UserManagement />
+                </div>
+              </div>
+            )}
+
+            {activeTab === 'documents' && (
+              <div className="space-y-6">
+                <div className="bg-white rounded-lg shadow p-6">
+                  <div className="flex justify-between items-center mb-4">
+                    <h3 className="text-lg font-semibold text-gray-900 flex items-center">
+                      <FileText className="h-6 w-6 mr-2 text-green-600" />
+                      Documents & Research
+                    </h3>
+                    <div className="flex space-x-2">
+                      <button className="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 flex items-center">
+                        <Download className="h-4 w-4 mr-2" />
+                        Download Reports
+                      </button>
+                      <button className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 flex items-center">
+                        <Eye className="h-4 w-4 mr-2" />
+                        View All
+                      </button>
+                    </div>
+                  </div>
+                  <DocumentsManager userId={user.id} userRole={user.role} />
+                </div>
+              </div>
+            )}
+
+            {activeTab === 'engagement' && (
+              <div className="space-y-6">
+                <div className="bg-white rounded-lg shadow p-6">
+                  <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
+                    <BarChart3 className="h-6 w-6 mr-2 text-indigo-600" />
+                    User Engagement & Analytics
+                  </h3>
+                  <EngagementAnalytics userId={user.id} userRole={user.role} />
+                </div>
+              </div>
+            )}
+
+            {activeTab === 'donations' && (
+              <div className="space-y-6">
+                <div className="bg-white rounded-lg shadow p-6">
+                  <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
+                    <DollarSign className="h-6 w-6 mr-2 text-green-600" />
+                    Donation Management
+                  </h3>
+                  <DonationManagement userRole={user.role} />
+                </div>
               </div>
             )}
           </div>
