@@ -416,6 +416,11 @@ async def get_health_data(user_id: str, data_type: str = None, limit: int = 100)
             
         health_records = await db.health_data.find(query).sort("timestamp", -1).limit(limit).to_list(limit)
         
+        # Convert ObjectId to string for JSON serialization
+        for record in health_records:
+            if '_id' in record:
+                record['_id'] = str(record['_id'])
+        
         return {
             "health_data": health_records,
             "total": len(health_records),
