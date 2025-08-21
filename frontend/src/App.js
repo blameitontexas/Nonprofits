@@ -608,22 +608,36 @@ const LoginModal = ({ isOpen, onClose }) => {
     setLoading(true);
     setError('');
 
+    // Basic validation
+    if (!formData.email || !formData.password) {
+      setError('Please fill in all required fields');
+      setLoading(false);
+      return;
+    }
+
+    if (!isLogin && !formData.username) {
+      setError('Please enter a username');
+      setLoading(false);
+      return;
+    }
+
     try {
       if (isLogin) {
         console.log('Attempting login with:', formData.email);
         const userData = await login(formData.email, formData.password);
         console.log('Login successful, user data:', userData);
         
-        // Close modal first
+        // Close modal and redirect
         onClose();
-        
-        // Show success message
         alert(`Welcome back, ${userData.username}! Redirecting to dashboard...`);
         
-        // Force redirect to dashboard
-        window.location.href = '/dashboard';
+        // Force page reload to ensure context is properly loaded
+        setTimeout(() => {
+          window.location.href = '/dashboard';
+        }, 500);
         
       } else {
+        console.log('Attempting registration with:', formData.email);
         await register(formData.email, formData.username, formData.password);
         alert('Registration successful! Please login.');
         setIsLogin(true);
