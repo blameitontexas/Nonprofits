@@ -2,225 +2,336 @@
 @tailwind components;
 @tailwind utilities;
 
-.App {
-  text-align: center;
+/* Modern 2025 Design System Variables */
+:root {
+  --glass-bg: rgba(255, 255, 255, 0.1);
+  --glass-border: rgba(255, 255, 255, 0.2);
+  --glass-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+  --gradient-primary: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  --gradient-secondary: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+  --gradient-success: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+  --gradient-neuro: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+  --shadow-soft: 0 10px 25px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+  --shadow-intense: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+  --border-radius-xl: 1.5rem;
+  --border-radius-2xl: 2rem;
 }
 
-.App-logo {
-  height: 40vmin;
-  pointer-events: none;
+/* Global Styles */
+* {
+  box-sizing: border-box;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .App-logo {
-    animation: App-logo-spin infinite 20s linear;
-  }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'sans-serif';
+  font-synthesis-weight: auto;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
-.App-header {
-  background-color: #282c34;
-  padding: 20px;
-  color: white;
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  font-size: calc(10px + 2vmin);
+/* Glassmorphism Components */
+.glass-card {
+  background: var(--glass-bg);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+  border-radius: var(--border-radius-xl);
 }
 
-.App-link {
-  color: #61dafb;
+.glass-modal {
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-radius: var(--border-radius-2xl);
+  box-shadow: var(--shadow-intense);
 }
 
-@keyframes App-logo-spin {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-/* Custom styles for SynapTECH ecosystem */
-.hero-gradient {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-}
-
-.card-hover {
-  transition: transform 0.2s ease-in-out;
-}
-
-.card-hover:hover {
-  transform: translateY(-2px);
-}
-
-.donation-amount-btn {
-  transition: all 0.2s ease-in-out;
-}
-
-.donation-amount-btn:hover {
-  transform: scale(1.05);
-}
-
-.progress-bar {
-  background: linear-gradient(90deg, #4ade80 0%, #22c55e 100%);
-  border-radius: 999px;
-  height: 8px;
-}
-
-.site-transition {
-  transition: all 0.3s ease-in-out;
-}
-
-.modal-backdrop {
-  backdrop-filter: blur(4px);
-}
-
-/* Responsive design improvements */
-@media (max-width: 768px) {
-  .hero-title {
-    font-size: 2.5rem;
-  }
-  
-  .hero-subtitle {
-    font-size: 1.25rem;
-  }
-}
-
-/* Loading animations */
-.loading-spinner {
-  animation: spin 1s linear infinite;
-}
-
-@keyframes spin {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
-}
-
-/* Custom button styles */
+/* Modern Button System */
 .btn-primary {
-  @apply bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-4 rounded-lg transition-colors duration-200;
+  @apply bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-semibold py-3 px-6 rounded-xl transition-all duration-300 transform hover:scale-105 shadow-lg hover:shadow-xl;
 }
 
 .btn-secondary {
-  @apply bg-gray-200 hover:bg-gray-300 text-gray-800 font-semibold py-2 px-4 rounded-lg transition-colors duration-200;
+  @apply bg-white/10 backdrop-blur-sm border border-white/20 text-white font-semibold py-3 px-6 rounded-xl transition-all duration-300 hover:bg-white/20 shadow-lg;
 }
 
-.btn-success {
-  @apply bg-green-600 hover:bg-green-700 text-white font-semibold py-2 px-4 rounded-lg transition-colors duration-200;
+.btn-gradient-success {
+  background: var(--gradient-success);
+  @apply text-white font-semibold py-3 px-6 rounded-xl transition-all duration-300 transform hover:scale-105 shadow-lg hover:shadow-xl;
 }
 
-/* Dashboard specific styles */
-.dashboard-card {
-  @apply bg-white rounded-lg shadow-sm p-6 hover:shadow-md transition-shadow duration-200;
+.btn-gradient-neuro {
+  background: var(--gradient-neuro);
+  @apply text-white font-semibold py-3 px-6 rounded-xl transition-all duration-300 transform hover:scale-105 shadow-lg hover:shadow-xl;
 }
 
-.dashboard-stat {
-  @apply text-center;
+/* Enhanced Hero Sections */
+.hero-gradient {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  position: relative;
+  overflow: hidden;
 }
 
-.dashboard-stat-value {
-  @apply text-3xl font-bold mb-2;
+.hero-gradient::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.05'%3E%3Ccircle cx='30' cy='30' r='2'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+  opacity: 0.1;
 }
 
-.dashboard-stat-label {
-  @apply text-gray-600 text-sm;
+/* Modern Card Styles */
+.modern-card {
+  @apply bg-white rounded-2xl shadow-lg hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1;
+  border: 1px solid rgba(0, 0, 0, 0.05);
 }
 
-/* Memory spaces specific styles */
-.memory-space-card {
-  @apply bg-white rounded-lg shadow-sm p-4 hover:shadow-md transition-shadow duration-200 border-l-4 border-blue-500;
+.card-gradient-border {
+  position: relative;
+  background: white;
+  border-radius: var(--border-radius-xl);
 }
 
-.memory-space-title {
-  @apply text-lg font-semibold text-gray-900 mb-2;
+.card-gradient-border::before {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  padding: 2px;
+  background: var(--gradient-primary);
+  border-radius: inherit;
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  -webkit-mask-composite: xor;
 }
 
-.memory-space-description {
-  @apply text-gray-600 text-sm;
+/* Enhanced Input Styles */
+.modern-input {
+  @apply w-full p-4 border border-gray-200 rounded-xl focus:ring-4 focus:ring-blue-500/20 focus:border-blue-500 transition-all duration-300 bg-white/80 backdrop-blur-sm;
 }
 
-/* Donation form styles */
-.donation-form {
-  @apply bg-gray-50 rounded-lg p-6 max-w-md mx-auto;
+.modern-input:focus {
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
 }
 
-.donation-amount-grid {
-  @apply grid grid-cols-2 gap-2 mb-4;
+/* Advanced Animation Classes */
+.fade-in-up {
+  animation: fadeInUp 0.6s ease-out;
 }
 
-.donation-amount-preset {
-  @apply px-4 py-2 rounded-md text-center font-medium transition-colors duration-200;
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
-.donation-amount-preset.selected {
-  @apply bg-blue-600 text-white;
+.slide-in-right {
+  animation: slideInRight 0.5s ease-out;
 }
 
-.donation-amount-preset.unselected {
-  @apply bg-gray-200 text-gray-700 hover:bg-gray-300;
+@keyframes slideInRight {
+  from {
+    opacity: 0;
+    transform: translateX(30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
 }
 
-/* Site-specific color themes */
+.pulse-slow {
+  animation: pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+/* Enhanced Stats Display */
+.stats-card {
+  @apply bg-gradient-to-br from-white to-gray-50 rounded-2xl p-6 shadow-lg border border-gray-100;
+  position: relative;
+  overflow: hidden;
+}
+
+.stats-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: var(--gradient-primary);
+}
+
+/* Conversation Memory Styles */
+.conversation-bubble {
+  @apply max-w-md p-4 rounded-2xl shadow-sm mb-4;
+  position: relative;
+}
+
+.conversation-bubble.user {
+  @apply bg-blue-500 text-white ml-auto;
+  border-bottom-right-radius: 0.5rem;
+}
+
+.conversation-bubble.assistant {
+  @apply bg-white border border-gray-200 mr-auto;
+  border-bottom-left-radius: 0.5rem;
+}
+
+.conversation-bubble.system {
+  @apply bg-yellow-50 border border-yellow-200 text-yellow-800 mx-auto text-center;
+}
+
+.timestamp {
+  @apply text-xs opacity-70 mt-2;
+}
+
+/* Enhanced Loading States */
+.loading-shimmer {
+  background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+/* Modern Navigation */
+.nav-dropdown {
+  @apply absolute top-full left-0 mt-2 w-56 bg-white rounded-xl shadow-lg border border-gray-100 py-2 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200;
+}
+
+.nav-dropdown-item {
+  @apply block px-4 py-3 text-gray-700 hover:bg-gray-50 hover:text-blue-600 transition-colors duration-150 rounded-lg mx-2;
+}
+
+/* Enhanced Modal Styles */
+.modal-backdrop {
+  backdrop-filter: blur(8px);
+  background: rgba(0, 0, 0, 0.4);
+}
+
+.modern-modal {
+  @apply bg-white rounded-3xl shadow-2xl max-w-md w-full mx-4 p-8;
+  backdrop-filter: blur(20px);
+}
+
+/* Donation Form Enhancements */
+.donation-amount-btn {
+  @apply px-6 py-3 rounded-xl font-semibold transition-all duration-200 border-2;
+}
+
+.donation-amount-btn.selected {
+  @apply bg-blue-600 border-blue-600 text-white shadow-lg transform scale-105;
+}
+
+.donation-amount-btn.unselected {
+  @apply bg-white border-gray-200 text-gray-700 hover:border-blue-300 hover:text-blue-600;
+}
+
+/* Site-Specific Themes */
 .site-synaptech {
-  --primary-color: #2563eb;
-  --primary-bg: #eff6ff;
+  --primary-gradient: linear-gradient(135deg, #3b82f6 0%, #1e40af 100%);
+  --primary-color: #3b82f6;
 }
 
 .site-cryptocure {
-  --primary-color: #059669;
-  --primary-bg: #ecfdf5;
+  --primary-gradient: linear-gradient(135deg, #10b981 0%, #047857 100%);
+  --primary-color: #10b981;
 }
 
 .site-neuroquest {
-  --primary-color: #7c3aed;
-  --primary-bg: #f3e8ff;
+  --primary-gradient: linear-gradient(135deg, #8b5cf6 0%, #5b21b6 100%);
+  --primary-color: #8b5cf6;
 }
 
 .site-modme {
-  --primary-color: #4338ca;
-  --primary-bg: #eef2ff;
+  --primary-gradient: linear-gradient(135deg, #6366f1 0%, #312e81 100%);
+  --primary-color: #6366f1;
 }
 
 .site-spaces {
-  --primary-color: #db2777;
-  --primary-bg: #fdf2f8;
+  --primary-gradient: linear-gradient(135deg, #ec4899 0%, #be185d 100%);
+  --primary-color: #ec4899;
 }
 
-/* Accessibility improvements */
-.focus-visible {
-  @apply outline-none ring-2 ring-blue-500 ring-offset-2;
+/* Advanced Dashboard Styles */
+.dashboard-card {
+  @apply bg-white rounded-2xl shadow-sm border border-gray-100 p-6 hover:shadow-lg transition-all duration-300;
 }
 
-button:focus-visible {
-  @apply outline-none ring-2 ring-blue-500 ring-offset-2;
+.dashboard-stat-card {
+  @apply bg-gradient-to-br from-white to-gray-50 rounded-xl p-6 border-l-4 shadow-sm;
 }
 
-input:focus-visible {
-  @apply outline-none ring-2 ring-blue-500 ring-offset-2;
+.dashboard-stat-card.donations {
+  @apply border-green-400;
 }
 
-/* Animation classes */
-.fade-in {
-  animation: fadeIn 0.5s ease-in-out;
+.dashboard-stat-card.users {
+  @apply border-blue-400;
 }
 
-@keyframes fadeIn {
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: translateY(0); }
+.dashboard-stat-card.memory-spaces {
+  @apply border-purple-400;
 }
 
-.slide-in {
-  animation: slideIn 0.5s ease-in-out;
+.dashboard-stat-card.health-data {
+  @apply border-pink-400;
 }
 
-@keyframes slideIn {
-  from { transform: translateX(-100%); }
-  to { transform: translateX(0); }
+/* Accessibility Enhancements */
+.focus-ring {
+  @apply focus:outline-none focus:ring-4 focus:ring-blue-500/20 focus:ring-offset-2;
 }
 
-/* Print styles */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Responsive Design Enhancements */
+@media (max-width: 768px) {
+  .hero-title {
+    font-size: 2.5rem;
+    line-height: 1.2;
+  }
+  
+  .modern-card {
+    @apply mx-4;
+  }
+  
+  .stats-grid {
+    @apply grid-cols-1;
+  }
+  
+  .conversation-bubble {
+    @apply max-w-full;
+  }
+}
+
+/* Print Styles */
 @media print {
   .no-print {
     display: none !important;
@@ -228,5 +339,100 @@ input:focus-visible {
   
   .print-only {
     display: block !important;
+  }
+  
+  body {
+    background: white;
+  }
+}
+
+/* Dark Mode Support */
+@media (prefers-color-scheme: dark) {
+  .modern-card {
+    @apply bg-gray-800 border-gray-700;
+  }
+  
+  .modern-input {
+    @apply bg-gray-800 border-gray-600 text-white;
+  }
+  
+  .conversation-bubble.assistant {
+    @apply bg-gray-800 border-gray-600 text-white;
+  }
+}
+
+/* High Contrast Mode */
+@media (prefers-contrast: high) {
+  .btn-primary {
+    @apply bg-black text-white border-2 border-white;
+  }
+  
+  .modern-card {
+    @apply border-2 border-black;
+  }
+}
+
+/* Reduced Motion */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f1f1f1;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #c1c1c1;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #a8a8a8;
+}
+
+/* Selection Styles */
+::selection {
+  background: rgba(59, 130, 246, 0.2);
+  color: inherit;
+}
+
+/* Additional Utility Classes */
+.text-gradient {
+  background: var(--gradient-primary);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.bg-pattern {
+  background-image: radial-gradient(circle at 1px 1px, rgba(0,0,0,0.1) 1px, transparent 0);
+  background-size: 20px 20px;
+}
+
+.floating {
+  animation: float 3s ease-in-out infinite;
+}
+
+@keyframes float {
+  0% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+  100% {
+    transform: translateY(0px);
   }
 }
