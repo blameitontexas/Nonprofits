@@ -367,6 +367,11 @@ async def get_conversation_history(user_id: str, limit: int = 50):
             {"user_id": user_id}
         ).sort("timestamp", -1).limit(limit).to_list(limit)
         
+        # Convert ObjectId to string for JSON serialization
+        for conv in conversations:
+            if '_id' in conv:
+                conv['_id'] = str(conv['_id'])
+        
         return {
             "conversations": conversations,
             "total": len(conversations),
