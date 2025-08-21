@@ -3,6 +3,7 @@ import unittest
 import uuid
 import os
 import json
+import time
 from datetime import datetime
 
 # Get the backend URL from the frontend .env file
@@ -18,6 +19,7 @@ class SynapTECHAPITest(unittest.TestCase):
         self.test_password = "TestPassword123!"
         self.user_id = None
         self.user_data = None
+        self.session_id = None
         
     def test_01_register_user(self):
         """Test user registration endpoint"""
