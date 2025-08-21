@@ -604,13 +604,19 @@ const LoginModal = ({ isOpen, onClose }) => {
 
     try {
       if (isLogin) {
+        console.log('Attempting login with:', formData.email);
         const userData = await login(formData.email, formData.password);
-        alert(`Welcome back, ${userData.username}!`);
+        console.log('Login successful, user data:', userData);
+        
+        // Close modal first
         onClose();
-        // Small delay to allow modal to close
-        setTimeout(() => {
-          window.location.href = '/dashboard';
-        }, 100);
+        
+        // Show success message
+        alert(`Welcome back, ${userData.username}! Redirecting to dashboard...`);
+        
+        // Force redirect to dashboard
+        window.location.href = '/dashboard';
+        
       } else {
         await register(formData.email, formData.username, formData.password);
         alert('Registration successful! Please login.');
