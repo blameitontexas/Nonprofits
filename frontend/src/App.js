@@ -1,10 +1,16 @@
 import React, { useState, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { motion, AnimatePresence } from 'framer-motion';
+import { format } from 'date-fns';
 import axios from 'axios';
 import './App.css';
 
 // Icons
-import { Heart, Brain, Users, Database, Coins, ChevronRight, Shield, Zap, Globe, DollarSign, User, BarChart3, Settings, LogOut, Menu, X } from 'lucide-react';
+import { 
+  Heart, Brain, Users, Database, Coins, ChevronRight, Shield, Zap, Globe, 
+  DollarSign, User, BarChart3, Settings, LogOut, Menu, X, MessageCircle,
+  Clock, Calendar, Activity, TrendingUp, Star, Award
+} from 'lucide-react';
 import FeaturesSection from './components/FeaturesSection';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
