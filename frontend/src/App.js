@@ -332,8 +332,12 @@ const DonationSection = ({ site }) => {
   useEffect(() => {
     const fetchStats = async () => {
       try {
-        const response = await axios.get(`${API}/donations/stats`);
-        setDonationStats(response.data);
+        const response = await axios.get(`${API}/dashboard/stats`);
+        setDonationStats({
+          total_donations: response.data.total_donations,
+          donation_count: response.data.donation_count,
+          impact_message: "Supporting neurological health research and patient care"
+        });
       } catch (error) {
         console.error('Failed to fetch donation stats:', error);
       }
