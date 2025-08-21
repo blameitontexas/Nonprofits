@@ -6,7 +6,7 @@ import json
 from datetime import datetime
 
 # Get the backend URL from the frontend .env file
-BACKEND_URL = "https://f1e7d1b1-e304-4da2-a0e4-f2c2fd69143d.preview.emergentagent.com"
+BACKEND_URL = "https://brain-nexus.preview.emergentagent.com"
 API_URL = f"{BACKEND_URL}/api"
 
 class SynapTECHAPITest(unittest.TestCase):
