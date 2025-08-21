@@ -5,8 +5,8 @@ import { format } from 'date-fns';
 import axios from 'axios';
 import './App.css';
 
-// Import new components
-import ConversationMemory from './components/ConversationMemory';
+// Import enhanced components
+import EnhancedConversationMemory from './components/EnhancedConversationMemory';
 import HealthDashboard from './components/HealthDashboard';
 
 // Placeholder components for dashboard features
@@ -26,8 +26,49 @@ const UserManagement = () => (
 
 const DocumentsManager = ({ userId, userRole }) => (
   <div className="p-4 bg-gray-50 rounded-lg">
-    <p className="text-gray-600">Document management system for {userRole} user {userId}</p>
-    <p className="text-sm text-gray-500 mt-2">Features: Upload, organize, and share research documents</p>
+    <div className="space-y-4">
+      <div>
+        <h4 className="font-semibold text-gray-900 mb-2">📋 Available Documentation</h4>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="bg-white p-4 rounded-lg border border-gray-200">
+            <h5 className="font-medium text-gray-900 mb-2">🧠 SynapTECH Mind Map</h5>
+            <p className="text-sm text-gray-600 mb-3">Complete ecosystem visualization with interconnections</p>
+            <a 
+              href="/api/documents/synaptech-mind-map" 
+              className="text-blue-600 hover:text-blue-800 text-sm"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              View Mind Map →
+            </a>
+          </div>
+          <div className="bg-white p-4 rounded-lg border border-gray-200">
+            <h5 className="font-medium text-gray-900 mb-2">📄 Technical White Paper</h5>
+            <p className="text-sm text-gray-600 mb-3">15-page technical implementation guide</p>
+            <a 
+              href="/api/documents/white-paper" 
+              className="text-blue-600 hover:text-blue-800 text-sm"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              View White Paper →
+            </a>
+          </div>
+          <div className="bg-white p-4 rounded-lg border border-gray-200">
+            <h5 className="font-medium text-gray-900 mb-2">📋 501(c)(3) Checklist</h5>
+            <p className="text-sm text-gray-600 mb-3">85% ready for IRS filing</p>
+            <a 
+              href="/api/documents/501c3-checklist" 
+              className="text-blue-600 hover:text-blue-800 text-sm"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              View Checklist →
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
 );
 
@@ -52,7 +93,6 @@ import {
   Clock, Calendar, Activity, TrendingUp, Star, Award, Plus, Search, 
   FileText, Eye, Upload, Download, Archive
 } from 'lucide-react';
-import FeaturesSection from './components/FeaturesSection';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
@@ -119,10 +159,10 @@ const Header = ({ site, onLoginClick }) => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
   const siteConfigs = {
-    synaptech: { title: 'SynapTECH', color: 'text-blue-600', bgColor: 'bg-white', accent: 'border-blue-500' },
-    cryptocure: { title: 'CryptoCure', color: 'text-green-600', bgColor: 'bg-white', accent: 'border-green-500' },
+    synaptech: { title: 'SynapTECH Research Foundation', color: 'text-blue-600', bgColor: 'bg-white', accent: 'border-blue-500' },
+    cryptocure: { title: 'CryptoCure Foundation', color: 'text-green-600', bgColor: 'bg-white', accent: 'border-green-500' },
     neuroquest: { title: 'NeuroQuest', color: 'text-purple-600', bgColor: 'bg-white', accent: 'border-purple-500' },
-    modme: { title: 'MOD', color: 'text-indigo-600', bgColor: 'bg-white', accent: 'border-indigo-500' },
+    modme: { title: 'MOD Research Hub', color: 'text-indigo-600', bgColor: 'bg-white', accent: 'border-indigo-500' },
     spaces: { title: 'SynapSPACE', color: 'text-pink-600', bgColor: 'bg-white', accent: 'border-pink-500' }
   };
 
@@ -370,148 +410,6 @@ const HeroSection = ({ site }) => {
   );
 };
 
-// Donation Section
-const DonationSection = ({ site }) => {
-  const [donationStats, setDonationStats] = useState(null);
-  const [donationAmount, setDonationAmount] = useState(25);
-  const [donorInfo, setDonorInfo] = useState({ name: '', email: '', message: '' });
-
-  useEffect(() => {
-    const fetchStats = async () => {
-      try {
-        const response = await axios.get(`${API}/dashboard/stats`);
-        setDonationStats({
-          total_donations: response.data.total_donations,
-          donation_count: response.data.donation_count,
-          impact_message: "Supporting neurological health research and patient care"
-        });
-      } catch (error) {
-        console.error('Failed to fetch donation stats:', error);
-      }
-    };
-
-    fetchStats();
-  }, []);
-
-  const handleDonation = async () => {
-    if (!donationAmount || donationAmount <= 0) {
-      alert('Please enter a valid donation amount');
-      return;
-    }
-
-    try {
-      const response = await axios.post(`${API}/donations/create`, {
-        amount: donationAmount,
-        currency: 'USD',
-        payment_method: 'stripe',
-        site_source: site,
-        donor_name: donorInfo.name,
-        donor_email: donorInfo.email,
-        message: donorInfo.message
-      });
-
-      if (response.data.status === 'success') {
-        alert(`${response.data.message} - Thank you for your $${donationAmount} donation!`);
-        // Reset form
-        setDonorInfo({ name: '', email: '', message: '' });
-        setDonationAmount(25);
-        // Refresh donation stats
-        window.location.reload();
-      } else {
-        alert('Donation processed successfully! Thank you for your support.');
-      }
-    } catch (error) {
-      console.error('Donation failed:', error);
-      alert('Donation failed. Please try again.');
-    }
-  };
-
-  return (
-    <section id="donate" className="py-16 bg-white">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="text-center mb-12">
-          <h2 className="text-3xl font-bold text-gray-900 mb-4">Support Our Mission</h2>
-          <p className="text-lg text-gray-600">
-            Your contribution helps advance neurological health research and support those in need.
-          </p>
-          {donationStats && (
-            <div className="mt-8 bg-blue-50 rounded-lg p-6">
-              <div className="grid grid-cols-2 gap-4 text-center">
-                <div>
-                  <p className="text-3xl font-bold text-blue-600">${donationStats.total_donations?.toLocaleString()}</p>
-                  <p className="text-gray-600">Total Raised</p>
-                </div>
-                <div>
-                  <p className="text-3xl font-bold text-green-600">{donationStats.donation_count}</p>
-                  <p className="text-gray-600">Donors</p>
-                </div>
-              </div>
-              <p className="mt-4 text-gray-700 italic">{donationStats.impact_message}</p>
-            </div>
-          )}
-        </div>
-
-        <div className="max-w-md mx-auto bg-gray-50 rounded-lg p-6">
-          <h3 className="text-xl font-semibold mb-4">Make a Donation</h3>
-          
-          <div className="mb-4">
-            <label className="block text-sm font-medium text-gray-700 mb-2">Amount</label>
-            <div className="flex gap-2 mb-2">
-              {[25, 50, 100, 250].map(amount => (
-                <button
-                  key={amount}
-                  onClick={() => setDonationAmount(amount)}
-                  className={`px-4 py-2 rounded ${donationAmount === amount ? 'bg-blue-600 text-white' : 'bg-gray-200'}`}
-                >
-                  ${amount}
-                </button>
-              ))}
-            </div>
-            <input
-              type="number"
-              value={donationAmount}
-              onChange={(e) => setDonationAmount(Number(e.target.value))}
-              className="w-full p-2 border rounded-md"
-              placeholder="Custom amount"
-            />
-          </div>
-
-          <div className="mb-4">
-            <input
-              type="text"
-              placeholder="Your Name (Optional)"
-              value={donorInfo.name}
-              onChange={(e) => setDonorInfo({...donorInfo, name: e.target.value})}
-              className="w-full p-2 border rounded-md mb-2"
-            />
-            <input
-              type="email"
-              placeholder="Your Email (Optional)"
-              value={donorInfo.email}
-              onChange={(e) => setDonorInfo({...donorInfo, email: e.target.value})}
-              className="w-full p-2 border rounded-md mb-2"
-            />
-            <textarea
-              placeholder="Message (Optional)"
-              value={donorInfo.message}
-              onChange={(e) => setDonorInfo({...donorInfo, message: e.target.value})}
-              className="w-full p-2 border rounded-md"
-              rows="3"
-            />
-          </div>
-
-          <button
-            onClick={handleDonation}
-            className="w-full bg-green-600 text-white py-3 rounded-md font-semibold hover:bg-green-700 transition-colors"
-          >
-            Donate ${donationAmount}
-          </button>
-        </div>
-      </div>
-    </section>
-  );
-};
-
 // Research Section
 const ResearchSection = ({ site }) => {
   const [researchData, setResearchData] = useState(null);
@@ -640,6 +538,202 @@ const ResearchSection = ({ site }) => {
               </div>
             </div>
           </div>
+        </div>
+      </div>
+    </section>
+  );
+};
+
+// Features Section
+const FeaturesSection = ({ site }) => {
+  const features = {
+    synaptech: [
+      { icon: <Brain className="h-8 w-8" />, title: 'Neurological Research', description: 'Cutting-edge research in memory restoration and cognitive health.' },
+      { icon: <Heart className="h-8 w-8" />, title: 'Compassionate Care', description: 'Patient-centered approach to neurological health challenges.' },
+      { icon: <Globe className="h-8 w-8" />, title: 'Global Impact', description: 'Reaching communities worldwide with innovative solutions.' }
+    ],
+    cryptocure: [
+      { icon: <Coins className="h-8 w-8" />, title: 'Crypto Donations', description: 'Secure cryptocurrency donation processing for global accessibility.' },
+      { icon: <Shield className="h-8 w-8" />, title: 'Secure Wallets', description: 'Specially designed hard wallets for users with memory challenges.' },
+      { icon: <Zap className="h-8 w-8" />, title: 'Fast Processing', description: 'Lightning-fast transaction processing and fund management.' }
+    ],
+    neuroquest: [
+      { icon: <Brain className="h-8 w-8" />, title: 'Cognitive Training', description: 'Gamified exercises to improve memory and cognitive function.' },
+      { icon: <BarChart3 className="h-8 w-8" />, title: 'Progress Tracking', description: 'Detailed analytics and progress monitoring.' },
+      { icon: <Users className="h-8 w-8" />, title: 'Community Support', description: 'Connect with others on similar journeys.' }
+    ],
+    modme: [
+      { icon: <Database className="h-8 w-8" />, title: 'Data Analytics', description: 'Advanced AI-powered research analytics and insights.' },
+      { icon: <Brain className="h-8 w-8" />, title: 'AI Models', description: 'Sophisticated machine learning models for health research.' },
+      { icon: <Users className="h-8 w-8" />, title: 'Collaboration', description: 'Seamless collaboration tools for research teams.' }
+    ],
+    spaces: [
+      { icon: <Users className="h-8 w-8" />, title: 'Collaborative Memory', description: 'Work together to reconstruct and preserve memories.' },
+      { icon: <Heart className="h-8 w-8" />, title: 'Emotional Support', description: 'Create positive memories while helping each other remember.' },
+      { icon: <Shield className="h-8 w-8" />, title: 'Privacy First', description: 'Granular privacy controls for sensitive memory sharing.' }
+    ]
+  };
+
+  const siteFeatures = features[site] || features.synaptech;
+
+  return (
+    <section id="about" className="py-20 bg-white">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="text-center mb-16">
+          <h2 className="text-4xl font-bold text-gray-900 mb-4">Why Choose Us</h2>
+          <p className="text-xl text-gray-600 max-w-3xl mx-auto">
+            Experience the future of neurological health technology with our innovative approach.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+          {siteFeatures.map((feature, index) => (
+            <div key={index} className="text-center p-8 bg-gray-50 rounded-xl hover:shadow-lg transition-shadow">
+              <div className="text-blue-600 mb-6 flex justify-center">
+                {feature.icon}
+              </div>
+              <h3 className="text-xl font-semibold text-gray-900 mb-4">{feature.title}</h3>
+              <p className="text-gray-600 leading-relaxed">{feature.description}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+};
+
+// Donation Section
+const DonationSection = ({ site }) => {
+  const [donationStats, setDonationStats] = useState(null);
+  const [donationAmount, setDonationAmount] = useState(25);
+  const [donorInfo, setDonorInfo] = useState({ name: '', email: '', message: '' });
+
+  useEffect(() => {
+    const fetchStats = async () => {
+      try {
+        const response = await axios.get(`${API}/donations/stats`);
+        setDonationStats(response.data);
+      } catch (error) {
+        console.error('Failed to fetch donation stats:', error);
+      }
+    };
+
+    fetchStats();
+  }, []);
+
+  const handleDonation = async () => {
+    if (!donationAmount || donationAmount <= 0) {
+      alert('Please enter a valid donation amount');
+      return;
+    }
+
+    try {
+      const response = await axios.post(`${API}/donations/create`, {
+        amount: donationAmount,
+        currency: 'USD',
+        payment_method: 'stripe',
+        site_source: site,
+        donor_name: donorInfo.name,
+        donor_email: donorInfo.email,
+        message: donorInfo.message
+      });
+
+      if (response.data.status === 'success') {
+        alert(`${response.data.message} - Thank you for your $${donationAmount} donation!`);
+        // Reset form
+        setDonorInfo({ name: '', email: '', message: '' });
+        setDonationAmount(25);
+        // Refresh donation stats
+        window.location.reload();
+      } else {
+        alert('Donation processed successfully! Thank you for your support.');
+      }
+    } catch (error) {
+      console.error('Donation failed:', error);
+      alert('Donation failed. Please try again.');
+    }
+  };
+
+  return (
+    <section id="donate" className="py-16 bg-white">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="text-center mb-12">
+          <h2 className="text-3xl font-bold text-gray-900 mb-4">Support Our Mission</h2>
+          <p className="text-lg text-gray-600">
+            Your contribution helps advance neurological health research and support those in need.
+          </p>
+          {donationStats && (
+            <div className="mt-8 bg-blue-50 rounded-lg p-6">
+              <div className="grid grid-cols-2 gap-4 text-center">
+                <div>
+                  <p className="text-3xl font-bold text-blue-600">${donationStats.total_donations?.toLocaleString()}</p>
+                  <p className="text-gray-600">Total Raised</p>
+                </div>
+                <div>
+                  <p className="text-3xl font-bold text-green-600">{donationStats.donation_count}</p>
+                  <p className="text-gray-600">Donors</p>
+                </div>
+              </div>
+              <p className="mt-4 text-gray-700 italic">{donationStats.impact_message}</p>
+            </div>
+          )}
+        </div>
+
+        <div className="max-w-md mx-auto bg-gray-50 rounded-lg p-6">
+          <h3 className="text-xl font-semibold mb-4">Make a Donation</h3>
+          
+          <div className="mb-4">
+            <label className="block text-sm font-medium text-gray-700 mb-2">Amount</label>
+            <div className="flex gap-2 mb-2">
+              {[25, 50, 100, 250].map(amount => (
+                <button
+                  key={amount}
+                  onClick={() => setDonationAmount(amount)}
+                  className={`px-4 py-2 rounded ${donationAmount === amount ? 'bg-blue-600 text-white' : 'bg-gray-200'}`}
+                >
+                  ${amount}
+                </button>
+              ))}
+            </div>
+            <input
+              type="number"
+              value={donationAmount}
+              onChange={(e) => setDonationAmount(Number(e.target.value))}
+              className="w-full p-2 border rounded-md"
+              placeholder="Custom amount"
+            />
+          </div>
+
+          <div className="mb-4">
+            <input
+              type="text"
+              placeholder="Your Name (Optional)"
+              value={donorInfo.name}
+              onChange={(e) => setDonorInfo({...donorInfo, name: e.target.value})}
+              className="w-full p-2 border rounded-md mb-2"
+            />
+            <input
+              type="email"
+              placeholder="Your Email (Optional)"
+              value={donorInfo.email}
+              onChange={(e) => setDonorInfo({...donorInfo, email: e.target.value})}
+              className="w-full p-2 border rounded-md mb-2"
+            />
+            <textarea
+              placeholder="Message (Optional)"
+              value={donorInfo.message}
+              onChange={(e) => setDonorInfo({...donorInfo, message: e.target.value})}
+              className="w-full p-2 border rounded-md"
+              rows="3"
+            />
+          </div>
+
+          <button
+            onClick={handleDonation}
+            className="w-full bg-green-600 text-white py-3 rounded-md font-semibold hover:bg-green-700 transition-colors"
+          >
+            Donate ${donationAmount}
+          </button>
         </div>
       </div>
     </section>
@@ -823,6 +917,16 @@ const Dashboard = () => {
     }
   }, [user]);
 
+  const handleDashboardAction = (action) => {
+    if (action === 'refresh') {
+      // Refresh dashboard data
+      setLoading(true);
+      setTimeout(() => {
+        setLoading(false);
+      }, 1000);
+    }
+  };
+
   console.log('Dashboard render - user:', user, 'loading:', loading);
 
   // If no user, redirect to home
@@ -1003,7 +1107,13 @@ const Dashboard = () => {
                     <MessageCircle className="h-6 w-6 mr-2 text-blue-600" />
                     Chat with MOD - AI Assistant
                   </h3>
-                  <ConversationMemory userId={user.id} />
+                  <EnhancedConversationMemory 
+                    userId={user.id} 
+                    userRole={user.role}
+                    currentPage="dashboard"
+                    dashboardData={dashboardData}
+                    onDashboardAction={handleDashboardAction}
+                  />
                 </div>
               </div>
             )}
@@ -1157,7 +1267,7 @@ const MainSite = ({ site }) => {
           
           <div className="border-t border-gray-700 mt-8 pt-8 text-center">
             <p className="text-gray-400">
-              © 2024 SynapTECH Research Foundation. All rights reserved.
+              © 2025 SynapTECH Research Foundation. All rights reserved.
             </p>
             <p className="text-gray-400 mt-2">
               Transforming lives through cutting-edge research and compassionate care.
