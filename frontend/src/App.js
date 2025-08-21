@@ -5,11 +5,16 @@ import { format } from 'date-fns';
 import axios from 'axios';
 import './App.css';
 
+// Import new components
+import ConversationMemory from './components/ConversationMemory';
+import HealthDashboard from './components/HealthDashboard';
+
 // Icons
 import { 
   Heart, Brain, Users, Database, Coins, ChevronRight, Shield, Zap, Globe, 
   DollarSign, User, BarChart3, Settings, LogOut, Menu, X, MessageCircle,
-  Clock, Calendar, Activity, TrendingUp, Star, Award
+  Clock, Calendar, Activity, TrendingUp, Star, Award, Plus, Search, 
+  FileText, Eye, Upload, Download, Archive
 } from 'lucide-react';
 import FeaturesSection from './components/FeaturesSection';
 
