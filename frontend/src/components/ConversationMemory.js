@@ -32,8 +32,12 @@ const ConversationMemory = ({ userId, className = "" }) => {
 
   const fetchConversationHistory = async () => {
     try {
-      const response = await axios.get(`${API}/llm/conversation-history/${userId}`);
-      setConversations(response.data.conversations || []);
+      const response = await axios.get(`${API}/llm/conversation-history/${userId}?limit=50`);
+      // Sort conversations by timestamp to ensure proper order (oldest first)
+      const sortedConversations = (response.data.conversations || []).sort((a, b) => 
+        new Date(a.timestamp) - new Date(b.timestamp)
+      );
+      setConversations(sortedConversations);
     } catch (error) {
       console.error('Failed to fetch conversation history:', error);
     }
