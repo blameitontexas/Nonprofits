@@ -192,6 +192,61 @@ class SynapTECHAPITest(unittest.TestCase):
         
         print(f"✅ Memory space created successfully. ID: {result.get('space_id')}")
 
+    def test_09_admin_login(self):
+        """Test admin login with specific credentials"""
+        print(f"\n🔍 Testing admin login with admin@synaptech.org...")
+        
+        url = f"{API_URL}/auth/login"
+        data = {
+            "email": "admin@synaptech.org",
+            "password": "admin123"
+        }
+        
+        response = requests.post(url, json=data)
+        
+        print(f"Status code: {response.status_code}")
+        print(f"Response: {response.text}")
+        
+        if response.status_code == 200:
+            user_data = response.json().get("user")
+            print(f"✅ Admin login successful. Username: {user_data.get('username')}, Role: {user_data.get('role')}")
+            self.assertEqual(user_data.get('role'), 'admin')
+        else:
+            print(f"❌ Admin login failed. Need to register admin first.")
+            # Try to register admin
+            self.test_10_register_admin()
+            # Then try login again
+            response = requests.post(url, json=data)
+            if response.status_code == 200:
+                user_data = response.json().get("user")
+                print(f"✅ Admin login successful after registration. Username: {user_data.get('username')}, Role: {user_data.get('role')}")
+                self.assertEqual(user_data.get('role'), 'admin')
+            else:
+                self.fail("Admin login failed even after registration")
+        
+    def test_10_register_admin(self):
+        """Register admin user if not exists"""
+        print(f"\n🔍 Registering admin user...")
+        
+        url = f"{API_URL}/auth/register"
+        data = {
+            "email": "admin@synaptech.org",
+            "username": "admin",
+            "password": "admin123"
+        }
+        
+        response = requests.post(url, json=data)
+        
+        print(f"Status code: {response.status_code}")
+        print(f"Response: {response.text}")
+        
+        if response.status_code == 200:
+            print(f"✅ Admin user registered successfully")
+        elif response.status_code == 400 and "already exists" in response.text:
+            print(f"✅ Admin user already exists")
+        else:
+            print(f"❌ Admin registration failed: {response.text}")
+
 def run_tests():
     """Run all tests and print summary"""
     print("\n🚀 Starting SynapTECH API Tests...\n")
@@ -202,6 +257,7 @@ def run_tests():
     # Add tests in order
     suite.addTest(SynapTECHAPITest('test_01_register_user'))
     suite.addTest(SynapTECHAPITest('test_02_login_user'))
+    suite.addTest(SynapTECHAPITest('test_09_admin_login'))
     suite.addTest(SynapTECHAPITest('test_03_get_site_content'))
     suite.addTest(SynapTECHAPITest('test_04_get_donation_stats'))
     suite.addTest(SynapTECHAPITest('test_05_create_donation'))
