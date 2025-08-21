@@ -7,12 +7,15 @@ import { MessageCircle, Send, Clock, Brain, User, Bot, Loader } from 'lucide-rea
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
 
-const ConversationMemory = ({ userId, className = "" }) => {
+const ConversationMemory = ({ userId, className = "", userRole = "user", currentPage = "dashboard", dashboardData = null }) => {
   const [conversations, setConversations] = useState([]);
   const [newMessage, setNewMessage] = useState('');
   const [loading, setLoading] = useState(false);
   const [sessionId, setSessionId] = useState(null);
+  const [isRecording, setIsRecording] = useState(false);
+  const [selectedFile, setSelectedFile] = useState(null);
   const messagesEndRef = useRef(null);
+  const fileInputRef = useRef(null);
 
   useEffect(() => {
     if (userId) {
