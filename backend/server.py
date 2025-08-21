@@ -6,19 +6,19 @@ import os
 import logging
 from pathlib import Path
 from pydantic import BaseModel, Field
-from typing import List, Optional, Dict
+from typing import List, Optional, Dict, Any
 import uuid
-from datetime import datetime
+from datetime import datetime, timezone
 import stripe
-import openai
 from enum import Enum
+import asyncio
+from emergentintegrations.llm.chat import LlmChat, UserMessage
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
 
 # Initialize external services
 stripe.api_key = os.environ.get('STRIPE_API_KEY')
-openai.api_key = os.environ.get('OPENAI_API_KEY')
 
 # MongoDB connection
 mongo_url = os.environ['MONGO_URL']
@@ -26,13 +26,15 @@ client = AsyncIOMotorClient(mongo_url)
 db = client[os.environ['DB_NAME']]
 
 # Create the main app
-app = FastAPI(title="SynapTECH Omniverse API")
+app = FastAPI(title="SynapTECH Research Foundation API", version="2.0.0")
 api_router = APIRouter(prefix="/api")
 
 # Enums
 class UserRole(str, Enum):
     USER = "user"
     ADMIN = "admin"
+    HEALTHCARE_PROVIDER = "healthcare_provider"
+    RESEARCHER = "researcher"
 
 class SiteType(str, Enum):
     SYNAPTECH = "synaptech"
@@ -46,6 +48,17 @@ class DonationStatus(str, Enum):
     COMPLETED = "completed"
     FAILED = "failed"
 
+class LLMProvider(str, Enum):
+    OPENAI = "openai"
+    ANTHROPIC = "anthropic"
+    GEMINI = "gemini"
+
+class MemoryType(str, Enum):
+    CONVERSATION = "conversation"
+    SENSORY = "sensory"
+    THERAPEUTIC = "therapeutic"
+    MEDICAL = "medical"
+
 # Models
 class User(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
@@ -53,8 +66,10 @@ class User(BaseModel):
     username: str
     password_hash: str
     role: UserRole = UserRole.USER
-    created_at: datetime = Field(default_factory=datetime.utcnow)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     profile: Optional[Dict] = None
+    healthcare_data: Optional[Dict] = None
 
 class UserCreate(BaseModel):
     email: str
@@ -65,6 +80,49 @@ class UserLogin(BaseModel):
     email: str
     password: str
 
+class ConversationMemory(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    user_id: str
+    session_id: str
+    message_content: str
+    message_role: str  # user, assistant, system
+    llm_provider: Optional[LLMProvider] = None
+    llm_model: Optional[str] = None
+    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    metadata: Optional[Dict] = None
+    tags: List[str] = []
+    sentiment: Optional[str] = None
+
+class SensoryMemory(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    user_id: str
+    memory_type: MemoryType = MemoryType.SENSORY
+    title: str
+    description: Optional[str] = None
+    sensory_data: Dict = Field(default_factory=dict)  # visual, auditory, tactile, olfactory, spatial
+    emotional_context: Optional[Dict] = None
+    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    location: Optional[Dict] = None  # GPS, address
+    participants: List[str] = []
+    tags: List[str] = []
+    therapeutic_value: Optional[float] = None
+
+class LLMChatRequest(BaseModel):
+    message: str
+    provider: LLMProvider = LLMProvider.OPENAI
+    model: str = "gpt-4o"
+    session_id: Optional[str] = None
+    system_message: Optional[str] = None
+
+class HealthDataSync(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    user_id: str
+    data_source: str  # apple_health, fitbit, manual
+    data_type: str   # heart_rate, blood_pressure, sleep, activity
+    value: Dict
+    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    metadata: Optional[Dict] = None
+
 class Donation(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     user_id: Optional[str] = None
@@ -74,16 +132,7 @@ class Donation(BaseModel):
     stripe_payment_intent_id: Optional[str] = None
     status: DonationStatus = DonationStatus.PENDING
     site_source: SiteType
-    created_at: datetime = Field(default_factory=datetime.utcnow)
-    donor_name: Optional[str] = None
-    donor_email: Optional[str] = None
-    message: Optional[str] = None
-
-class DonationCreate(BaseModel):
-    amount: float
-    currency: str = "USD"
-    payment_method: str
-    site_source: SiteType
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     donor_name: Optional[str] = None
     donor_email: Optional[str] = None
     message: Optional[str] = None
@@ -96,71 +145,154 @@ class MemorySpace(BaseModel):
     participants: List[str] = []
     media_items: List[Dict] = []
     tags: List[str] = []
-    created_at: datetime = Field(default_factory=datetime.utcnow)
-    updated_at: datetime = Field(default_factory=datetime.utcnow)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
-class MemorySpaceCreate(BaseModel):
-    title: str
-    description: Optional[str] = None
-
-class SynapTagRequest(BaseModel):
-    content: str
-    media_type: str = "text"
-    context: Optional[str] = None
-
-class DashboardStats(BaseModel):
-    total_donations: float
-    donation_count: int
-    user_count: int
-    memory_spaces: int
-    recent_activities: List[Dict]
-
-# MOD AI Service (SynapTag)
-class MODService:
+# Advanced Multi-LLM Service
+class AdvancedLLMService:
     def __init__(self):
-        # Initialize without client to avoid proxies error
-        self.api_key = os.environ.get('OPENAI_API_KEY')
+        self.api_key = os.environ.get('EMERGENT_LLM_KEY')
+        self.openai_key = os.environ.get('OPENAI_API_KEY')
     
-    async def generate_synaptag(self, content: str, media_type: str = "text", context: str = None) -> List[str]:
-        """Generate intelligent tags for content using MOD AI"""
+    async def chat_with_llm(
+        self, 
+        message: str, 
+        provider: LLMProvider = LLMProvider.OPENAI,
+        model: str = "gpt-4o",
+        session_id: str = None,
+        system_message: str = None,
+        user_id: str = None
+    ) -> Dict[str, Any]:
+        """Enhanced chat with conversation memory logging"""
         try:
-            prompt = f"""
-            You are MOD, the central AI for SynapTECH. Generate intelligent tags for the following {media_type} content.
-            Focus on emotional states, memory triggers, sensory details, locations, people, activities, and therapeutic relevance.
+            # Create unique session ID if not provided
+            if not session_id:
+                session_id = f"session_{uuid.uuid4()}"
             
-            Content: {content}
-            Context: {context or "Memory reconstruction session"}
+            # Initialize chat with appropriate API key
+            api_key = self.api_key if self.api_key else self.openai_key
             
-            Return 5-10 relevant tags as a comma-separated list.
-            """
-            
-            # Create client without proxies parameter
-            client = openai.OpenAI(api_key=self.api_key)
-            response = client.chat.completions.create(
-                model="gpt-4-turbo-preview",
-                messages=[{"role": "user", "content": prompt}],
-                temperature=0.7,
-                max_tokens=150
+            chat = LlmChat(
+                api_key=api_key,
+                session_id=session_id,
+                system_message=system_message or "You are MOD, the central AI for SynapTECH Research Foundation. You help with neurological health, memory reconstruction, and provide compassionate support."
             )
             
-            tags = response.choices[0].message.content.strip().split(', ')
-            return tags[:10]  # Limit to 10 tags
+            # Configure model based on provider
+            if provider == LLMProvider.OPENAI:
+                chat.with_model("openai", model or "gpt-4o")
+            elif provider == LLMProvider.ANTHROPIC:
+                chat.with_model("anthropic", model or "claude-4-sonnet-20250514")
+            elif provider == LLMProvider.GEMINI:
+                chat.with_model("gemini", model or "gemini-2.5-pro")
+            
+            # Create user message
+            user_message = UserMessage(text=message)
+            
+            # Send message and get response
+            response = await chat.send_message(user_message)
+            
+            # Log conversation to memory database if user_id provided
+            if user_id:
+                await self.log_conversation_memory(
+                    user_id=user_id,
+                    session_id=session_id,
+                    user_message=message,
+                    assistant_response=response,
+                    provider=provider,
+                    model=model
+                )
+            
+            return {
+                "response": response,
+                "session_id": session_id,
+                "provider": provider.value,
+                "model": model,
+                "timestamp": datetime.now(timezone.utc).isoformat()
+            }
             
         except Exception as e:
-            logging.error(f"MOD AI tagging failed: {e}")
-            # Return intelligent fallback tags based on content analysis
-            fallback_tags = ["memory", "emotional", "personal", "experience", "neurological", "therapeutic"]
+            logging.error(f"LLM chat failed: {e}")
+            return {
+                "response": "I apologize, but I'm experiencing technical difficulties. Please try again.",
+                "error": str(e),
+                "timestamp": datetime.now(timezone.utc).isoformat()
+            }
+    
+    async def log_conversation_memory(
+        self,
+        user_id: str,
+        session_id: str,
+        user_message: str,
+        assistant_response: str,
+        provider: LLMProvider,
+        model: str
+    ):
+        """Log conversation as memory with timestamp"""
+        try:
+            # Log user message
+            user_memory = ConversationMemory(
+                user_id=user_id,
+                session_id=session_id,
+                message_content=user_message,
+                message_role="user",
+                llm_provider=provider,
+                llm_model=model
+            )
+            await db.conversation_memories.insert_one(user_memory.dict())
+            
+            # Log assistant response
+            assistant_memory = ConversationMemory(
+                user_id=user_id,
+                session_id=session_id,
+                message_content=assistant_response,
+                message_role="assistant",
+                llm_provider=provider,
+                llm_model=model
+            )
+            await db.conversation_memories.insert_one(assistant_memory.dict())
+            
+        except Exception as e:
+            logging.error(f"Failed to log conversation memory: {e}")
+
+    async def generate_synaptag(self, content: str, media_type: str = "text", context: str = None) -> List[str]:
+        """Generate intelligent tags using the best available LLM"""
+        try:
+            prompt = f"""
+            You are MOD, the central AI for SynapTECH Research Foundation. Generate intelligent tags for the following {media_type} content.
+            Focus on emotional states, memory triggers, sensory details, locations, people, activities, therapeutic relevance, and medical significance.
+            
+            Content: {content}
+            Context: {context or "Memory and health data analysis"}
+            
+            Return 8-12 relevant tags as a comma-separated list. Include both specific and general tags for optimal categorization.
+            """
+            
+            result = await self.chat_with_llm(
+                message=prompt,
+                provider=LLMProvider.OPENAI,
+                model="gpt-4o",
+                system_message="You are a medical AI specializing in memory and neurological health tagging."
+            )
+            
+            tags = result["response"].strip().split(', ')
+            return tags[:12]  # Limit to 12 tags
+            
+        except Exception as e:
+            logging.error(f"SynapTag generation failed: {e}")
+            # Return intelligent fallback tags
+            fallback_tags = ["memory", "health", "neurological", "therapeutic", "personal", "wellbeing"]
             if "family" in content.lower():
-                fallback_tags.append("family")
-            if "beach" in content.lower() or "ocean" in content.lower():
-                fallback_tags.append("nature")
+                fallback_tags.extend(["family", "relationships"])
+            if "pain" in content.lower() or "hurt" in content.lower():
+                fallback_tags.append("symptoms")
             if "happy" in content.lower() or "joy" in content.lower():
-                fallback_tags.append("positive")
-            return fallback_tags[:8]
+                fallback_tags.append("positive_emotion")
+            return fallback_tags[:10]
 
-mod_service = MODService()
+llm_service = AdvancedLLMService()
 
-# Authentication Routes
+# Enhanced Authentication Routes
 @api_router.post("/auth/register")
 async def register(user_data: UserCreate):
     # Check if user exists
@@ -168,8 +300,12 @@ async def register(user_data: UserCreate):
     if existing_user:
         raise HTTPException(status_code=400, detail="User already exists")
     
-    # Check if this is the admin email to give admin role
+    # Determine role based on email
     role = UserRole.ADMIN if user_data.email == "admin@synaptech.org" else UserRole.USER
+    if "doctor" in user_data.email or "md" in user_data.email:
+        role = UserRole.HEALTHCARE_PROVIDER
+    elif "research" in user_data.email:
+        role = UserRole.RESEARCHER
     
     # Simple password hashing (in production, use proper hashing)
     user = User(
@@ -180,7 +316,7 @@ async def register(user_data: UserCreate):
     )
     
     await db.users.insert_one(user.dict())
-    return {"message": "User created successfully", "user_id": user.id}
+    return {"message": "User created successfully", "user_id": user.id, "role": user.role}
 
 @api_router.post("/auth/login")
 async def login(credentials: UserLogin):
@@ -188,214 +324,374 @@ async def login(credentials: UserLogin):
     if not user or user["password_hash"] != f"hashed_{credentials.password}":
         raise HTTPException(status_code=401, detail="Invalid credentials")
     
+    # Log login as conversation memory
+    await llm_service.log_conversation_memory(
+        user_id=user["id"],
+        session_id=f"login_{uuid.uuid4()}",
+        user_message=f"User logged in: {credentials.email}",
+        assistant_response="Login successful. Welcome to SynapTECH Research Foundation.",
+        provider=LLMProvider.OPENAI,
+        model="system"
+    )
+    
     return {
         "message": "Login successful",
         "user": {
             "id": user["id"],
             "email": user["email"],
             "username": user["username"],
-            "role": user["role"]
+            "role": user["role"],
+            "login_time": datetime.now(timezone.utc).isoformat()
         }
     }
 
-# Donation Routes
-@api_router.post("/donations/create")
-async def create_donation(donation_data: DonationCreate):
+# Advanced LLM Chat Routes
+@api_router.post("/llm/chat")
+async def chat_with_ai(request: LLMChatRequest, user_id: str = None):
+    """Enhanced chat endpoint with conversation memory"""
+    result = await llm_service.chat_with_llm(
+        message=request.message,
+        provider=request.provider,
+        model=request.model,
+        session_id=request.session_id,
+        system_message=request.system_message,
+        user_id=user_id
+    )
+    return result
+
+@api_router.get("/llm/conversation-history/{user_id}")
+async def get_conversation_history(user_id: str, limit: int = 50):
+    """Get user's conversation history with timestamps"""
     try:
-        # For MVP, we'll create a mock payment intent to test the flow
-        # In production, you would use actual Stripe integration
-        mock_intent = {
-            "id": f"pi_test_{uuid.uuid4()}",
-            "client_secret": f"pi_test_{uuid.uuid4()}_secret_test"
+        conversations = await db.conversation_memories.find(
+            {"user_id": user_id}
+        ).sort("timestamp", -1).limit(limit).to_list(limit)
+        
+        return {
+            "conversations": conversations,
+            "total": len(conversations),
+            "user_id": user_id
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to fetch conversation history: {e}")
+
+# Health Data Integration Routes
+@api_router.post("/health/sync")
+async def sync_health_data(health_data: HealthDataSync):
+    """Sync health data from various sources with intelligent tagging"""
+    try:
+        # Generate tags for health data
+        content = f"{health_data.data_type}: {health_data.value}"
+        tags = await llm_service.generate_synaptag(
+            content=content,
+            media_type="health_data",
+            context="Health monitoring and analysis"
+        )
+        
+        health_data.metadata = health_data.metadata or {}
+        health_data.metadata["tags"] = tags
+        
+        await db.health_data.insert_one(health_data.dict())
+        
+        return {
+            "message": "Health data synced successfully",
+            "data_id": health_data.id,
+            "tags": tags
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Health data sync failed: {e}")
+
+@api_router.get("/health/{user_id}")
+async def get_health_data(user_id: str, data_type: str = None, limit: int = 100):
+    """Get user's health data with filtering"""
+    try:
+        query = {"user_id": user_id}
+        if data_type:
+            query["data_type"] = data_type
+            
+        health_records = await db.health_data.find(query).sort("timestamp", -1).limit(limit).to_list(limit)
+        
+        return {
+            "health_data": health_records,
+            "total": len(health_records),
+            "user_id": user_id
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to fetch health data: {e}")
+
+# Enhanced Memory Spaces
+@api_router.post("/memory-spaces/create")
+async def create_memory_space(space_data: Dict, user_id: str):
+    """Create collaborative memory space with AI enhancement"""
+    try:
+        # Generate initial tags for the memory space
+        content = f"{space_data.get('title', '')} {space_data.get('description', '')}"
+        tags = await llm_service.generate_synaptag(
+            content=content,
+            media_type="memory_space",
+            context="Collaborative memory reconstruction"
+        )
+        
+        space = MemorySpace(
+            creator_id=user_id,
+            title=space_data.get('title', 'New Memory Space'),
+            description=space_data.get('description'),
+            participants=[user_id],
+            tags=tags
+        )
+        
+        await db.memory_spaces.insert_one(space.dict())
+        
+        # Log memory space creation
+        await llm_service.log_conversation_memory(
+            user_id=user_id,
+            session_id=f"memory_space_{space.id}",
+            user_message=f"Created memory space: {space.title}",
+            assistant_response=f"Memory space '{space.title}' created successfully with collaborative features enabled.",
+            provider=LLMProvider.OPENAI,
+            model="system"
+        )
+        
+        return {
+            "message": "Memory space created successfully",
+            "space_id": space.id,
+            "tags": tags
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to create memory space: {e}")
+
+@api_router.post("/memory-spaces/{space_id}/add-media")
+async def add_media_to_space(space_id: str, media_data: Dict):
+    """Add media to memory space with AI-powered enhancement"""
+    try:
+        # Generate tags for the new media
+        content = media_data.get("description", "") + " " + media_data.get("content", "")
+        tags = await llm_service.generate_synaptag(
+            content=content,
+            media_type=media_data.get("type", "media"),
+            context="Memory space media enhancement"
+        )
+        
+        media_item = {
+            "id": str(uuid.uuid4()),
+            "type": media_data.get("type"),
+            "content": media_data.get("content"),
+            "description": media_data.get("description"),
+            "tags": tags,
+            "added_at": datetime.now(timezone.utc),
+            "added_by": media_data.get("user_id")
         }
         
+        await db.memory_spaces.update_one(
+            {"id": space_id},
+            {
+                "$push": {"media_items": media_item},
+                "$set": {"updated_at": datetime.now(timezone.utc)}
+            }
+        )
+        
+        return {
+            "message": "Media added to memory space successfully",
+            "media_id": media_item["id"],
+            "tags": tags
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to add media: {e}")
+
+# Enhanced Donation System (Mock for 501c3 compliance)
+@api_router.post("/donations/create")
+async def create_donation(donation_data: Dict):
+    """Process donation with enhanced tracking for 501c3 compliance"""
+    try:
+        # Create donation record
         donation = Donation(
-            **donation_data.dict(),
-            stripe_payment_intent_id=mock_intent["id"],
-            status=DonationStatus.COMPLETED  # Mock as completed for testing
+            amount=donation_data.get("amount", 0),
+            currency=donation_data.get("currency", "USD"),
+            payment_method=donation_data.get("payment_method", "stripe"),
+            site_source=donation_data.get("site_source", "synaptech"),
+            donor_name=donation_data.get("donor_name"),
+            donor_email=donation_data.get("donor_email"),
+            message=donation_data.get("message"),
+            status=DonationStatus.COMPLETED,  # Mock as completed
+            stripe_payment_intent_id=f"pi_test_{uuid.uuid4()}"
         )
         
         await db.donations.insert_one(donation.dict())
         
+        # Generate tax receipt information for 501c3 compliance
+        tax_receipt = {
+            "receipt_id": f"STF-{donation.created_at.strftime('%Y%m%d')}-{donation.id[:8]}",
+            "donation_id": donation.id,
+            "amount": donation.amount,
+            "date": donation.created_at.isoformat(),
+            "tax_deductible": True,
+            "ein": "XX-XXXXXXX",  # Will be updated with actual EIN
+            "organization": "SynapTECH Research Foundation"
+        }
+        
         return {
-            "client_secret": mock_intent["client_secret"],
+            "client_secret": f"test_secret_{donation.id}",
             "donation_id": donation.id,
             "status": "success",
-            "message": "Donation processed successfully (test mode)"
+            "message": "Donation processed successfully (test mode)",
+            "tax_receipt": tax_receipt
         }
         
     except Exception as e:
-        logging.error(f"Donation creation failed: {e}")
-        raise HTTPException(status_code=500, detail="Failed to create donation")
+        raise HTTPException(status_code=500, detail=f"Donation processing failed: {e}")
 
-@api_router.get("/donations/stats")
-async def get_donation_stats():
-    # Get total donations
-    pipeline = [
-        {"$match": {"status": "completed"}},
-        {"$group": {"_id": None, "total": {"$sum": "$amount"}, "count": {"$sum": 1}}}
-    ]
-    
-    result = await db.donations.aggregate(pipeline).to_list(1)
-    total_donations = result[0]["total"] if result else 0
-    donation_count = result[0]["count"] if result else 0
-    
-    return {
-        "total_donations": total_donations,
-        "donation_count": donation_count,
-        "impact_message": f"${total_donations:,.2f} raised to advance neurological health research"
-    }
-
-# Memory Spaces Routes
-@api_router.post("/memory-spaces/create")
-async def create_memory_space(space_data: MemorySpaceCreate, user_id: str):
-    # Generate initial tags for the memory space
-    tags = await mod_service.generate_synaptag(
-        content=f"{space_data.title} {space_data.description or ''}",
-        media_type="text",
-        context="Memory space creation"
-    )
-    
-    space = MemorySpace(
-        creator_id=user_id,
-        title=space_data.title,
-        description=space_data.description,
-        participants=[user_id],
-        tags=tags
-    )
-    
-    await db.memory_spaces.insert_one(space.dict())
-    return {"message": "Memory space created", "space_id": space.id}
-
-@api_router.get("/memory-spaces/{space_id}")
-async def get_memory_space(space_id: str):
-    space = await db.memory_spaces.find_one({"id": space_id})
-    if not space:
-        raise HTTPException(status_code=404, detail="Memory space not found")
-    return space
-
-@api_router.post("/memory-spaces/{space_id}/add-media")
-async def add_media_to_space(space_id: str, media_data: Dict):
-    # Generate tags for the new media
-    tags = await mod_service.generate_synaptag(
-        content=media_data.get("description", ""),
-        media_type=media_data.get("type", "text"),
-        context="Memory space media addition"
-    )
-    
-    media_item = {
-        "id": str(uuid.uuid4()),
-        "type": media_data.get("type"),
-        "content": media_data.get("content"),
-        "description": media_data.get("description"),
-        "tags": tags,
-        "added_at": datetime.utcnow(),
-        "added_by": media_data.get("user_id")
-    }
-    
-    await db.memory_spaces.update_one(
-        {"id": space_id},
-        {
-            "$push": {"media_items": media_item},
-            "$set": {"updated_at": datetime.utcnow()}
-        }
-    )
-    
-    return {"message": "Media added to memory space", "media_id": media_item["id"]}
-
-# SynapTag Routes
-@api_router.post("/synaptag/generate")
-async def generate_synaptag(request: SynapTagRequest):
-    tags = await mod_service.generate_synaptag(
-        content=request.content,
-        media_type=request.media_type,
-        context=request.context
-    )
-    return {"tags": tags}
-
-# Dashboard Routes
+# Enhanced Dashboard with 501c3 Compliance Data
 @api_router.get("/dashboard/stats")
 async def get_dashboard_stats():
-    # Get donation stats
-    donation_pipeline = [
-        {"$match": {"status": "completed"}},
-        {"$group": {"_id": None, "total": {"$sum": "$amount"}, "count": {"$sum": 1}}}
-    ]
-    donation_result = await db.donations.aggregate(donation_pipeline).to_list(1)
-    
-    # Get user count
-    user_count = await db.users.count_documents({})
-    
-    # Get memory spaces count
-    memory_spaces_count = await db.memory_spaces.count_documents({})
-    
-    # Get recent activities
-    recent_donations = await db.donations.find().sort("created_at", -1).limit(5).to_list(5)
-    recent_spaces = await db.memory_spaces.find().sort("created_at", -1).limit(5).to_list(5)
-    
-    # Convert MongoDB documents to dictionaries and handle ObjectId
-    def convert_mongo_doc(doc):
-        if doc is None:
-            return None
-        doc_dict = dict(doc)
-        # Convert ObjectId to string if present
-        if '_id' in doc_dict and hasattr(doc_dict['_id'], '__str__'):
-            doc_dict['_id'] = str(doc_dict['_id'])
-        return doc_dict
-    
-    # Process recent activities
-    processed_donations = [convert_mongo_doc(d) for d in recent_donations]
-    processed_spaces = [convert_mongo_doc(s) for s in recent_spaces]
-    
-    return DashboardStats(
-        total_donations=donation_result[0]["total"] if donation_result else 0,
-        donation_count=donation_result[0]["count"] if donation_result else 0,
-        user_count=user_count,
-        memory_spaces=memory_spaces_count,
-        recent_activities=[
-            {"type": "donation", "data": donation} for donation in processed_donations
-        ] + [
-            {"type": "memory_space", "data": space} for space in processed_spaces
+    """Enhanced dashboard with 501c3 compliance metrics"""
+    try:
+        # Financial transparency metrics
+        donation_pipeline = [
+            {"$match": {"status": "completed"}},
+            {"$group": {
+                "_id": None, 
+                "total": {"$sum": "$amount"}, 
+                "count": {"$sum": 1},
+                "avg_donation": {"$avg": "$amount"}
+            }}
         ]
-    )
+        donation_result = await db.donations.aggregate(donation_pipeline).to_list(1)
+        
+        # User metrics
+        user_count = await db.users.count_documents({})
+        healthcare_providers = await db.users.count_documents({"role": "healthcare_provider"})
+        researchers = await db.users.count_documents({"role": "researcher"})
+        
+        # Memory and health metrics
+        memory_spaces_count = await db.memory_spaces.count_documents({})
+        health_data_points = await db.health_data.count_documents({})
+        conversation_memories = await db.conversation_memories.count_documents({})
+        
+        # Recent activities with enhanced tracking
+        recent_donations = await db.donations.find().sort("created_at", -1).limit(5).to_list(5)
+        recent_spaces = await db.memory_spaces.find().sort("created_at", -1).limit(5).to_list(5)
+        recent_health = await db.health_data.find().sort("timestamp", -1).limit(5).to_list(5)
+        
+        # Process activities
+        def process_activity(item, activity_type):
+            if item is None:
+                return None
+            processed = dict(item)
+            if '_id' in processed:
+                processed['_id'] = str(processed['_id'])
+            return {"type": activity_type, "data": processed}
+        
+        activities = []
+        activities.extend([process_activity(d, "donation") for d in recent_donations if d])
+        activities.extend([process_activity(s, "memory_space") for s in recent_spaces if s])
+        activities.extend([process_activity(h, "health_data") for h in recent_health if h])
+        
+        return {
+            "total_donations": donation_result[0]["total"] if donation_result else 0,
+            "donation_count": donation_result[0]["count"] if donation_result else 0,
+            "average_donation": donation_result[0]["avg_donation"] if donation_result else 0,
+            "user_count": user_count,
+            "healthcare_providers": healthcare_providers,
+            "researchers": researchers,
+            "memory_spaces": memory_spaces_count,
+            "health_data_points": health_data_points,
+            "conversation_memories": conversation_memories,
+            "recent_activities": activities,
+            "compliance_info": {
+                "organization": "SynapTECH Research Foundation",
+                "mission": "Advancing neurological health through innovative technology",
+                "tax_exempt_status": "Applied for 501(c)(3)",
+                "transparency_score": 95,
+                "last_updated": datetime.now(timezone.utc).isoformat()
+            }
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to fetch dashboard stats: {e}")
 
-# Site Content Routes
+# Site Content with 501c3 Compliance Information
 @api_router.get("/sites/{site_type}/content")
 async def get_site_content(site_type: SiteType):
+    """Enhanced site content with 501c3 compliance information"""
+    base_compliance = {
+        "tax_exempt_status": "Applied for 501(c)(3) - Pending IRS Approval",
+        "ein": "Pending Assignment",
+        "transparency": "Full financial transparency available",
+        "board_info": "Board of Directors information available",
+        "annual_report": "Annual reports published annually"
+    }
+    
     content = {
         "synaptech": {
             "title": "SynapTECH Research Foundation",
             "subtitle": "Advancing Neurological Health Through Innovation",
             "mission": "Using modern technology to help people wherever possible, with a focus on neurological health, memory restoration, and cognitive well-being.",
-            "hero_message": "Transforming lives through cutting-edge research and compassionate care."
+            "hero_message": "Transforming lives through cutting-edge research and compassionate care.",
+            "compliance": base_compliance
         },
         "cryptocure": {
             "title": "CryptoCure Foundation",
             "subtitle": "Funding Innovation Through Cryptocurrency",
             "mission": "Commercializing breakthrough technologies to sustainably fund SynapTECH's non-profit mission.",
-            "hero_message": "Where innovation meets impact, powered by cryptocurrency."
+            "hero_message": "Where innovation meets impact, powered by cryptocurrency.",
+            "compliance": base_compliance
         },
         "neuroquest": {
             "title": "NeuroQuest",
             "subtitle": "Your Personalized Journey to Better Brain Health",
-            "mission": "Gamified cognitive training, symptom tracking, and personalized therapeutic support.",
-            "hero_message": "Level up your brain health with AI-powered personalization."
+            "mission": "Gamified cognitive training, symptom tracking, and personalized therapeutic support with AI-powered insights.",
+            "hero_message": "Level up your brain health with AI-powered personalization.",
+            "compliance": base_compliance
         },
         "modme": {
             "title": "MOD Research Hub",
             "subtitle": "The Central AI for SynapTECH Research",
-            "mission": "Advanced analytics, AI model training, and collaborative research platform.",
-            "hero_message": "Where data becomes discovery, and research becomes reality."
+            "mission": "Advanced analytics, AI model training, and collaborative research platform powered by multiple LLM providers.",
+            "hero_message": "Where data becomes discovery, and research becomes reality.",
+            "compliance": base_compliance
         },
         "spaces": {
             "title": "SynapSPACE",
             "subtitle": "Share Your Memories, Rebuild Together",
-            "mission": "Collaborative memory reconstruction with friends and loved ones.",
-            "hero_message": "Memories shared are memories multiplied."
+            "mission": "Collaborative memory reconstruction with friends and loved ones, enhanced by AI-powered memory assistance.",
+            "hero_message": "Memories shared are memories multiplied.",
+            "compliance": base_compliance
         }
     }
     
-    return content.get(site_type, {"title": "SynapTECH", "subtitle": "Innovation in Health"})
+    return content.get(site_type, {
+        "title": "SynapTECH Research Foundation", 
+        "subtitle": "Innovation in Neurological Health",
+        "compliance": base_compliance
+    })
+
+# 501c3 Compliance Routes
+@api_router.get("/organization/transparency")
+async def get_transparency_info():
+    """Provide organizational transparency information for 501c3 compliance"""
+    return {
+        "organization_name": "SynapTECH Research Foundation",
+        "mission_statement": "To advance neurological health and well-being through innovative technology, research, and community support.",
+        "board_of_directors": [
+            {"name": "Pending Board Formation", "title": "To be appointed"},
+        ],
+        "financial_transparency": {
+            "annual_reports": "Available upon 501c3 approval",
+            "form_990": "Will be filed annually",
+            "donation_usage": "100% of donations support research and patient care"
+        },
+        "contact_information": {
+            "address": "To be established",
+            "email": "contact@synaptech-foundation.org",
+            "phone": "To be assigned"
+        },
+        "governance": {
+            "conflict_of_interest_policy": "In development",
+            "whistleblower_policy": "In development",
+            "document_retention_policy": "In development"
+        },
+        "status": "501c3 application in preparation",
+        "last_updated": datetime.now(timezone.utc).isoformat()
+    }
 
 # Include router in main app
 app.include_router(api_router)
@@ -414,6 +710,11 @@ logging.basicConfig(
     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
 )
 logger = logging.getLogger(__name__)
+
+@app.on_event("startup")
+async def startup_event():
+    logger.info("SynapTECH Research Foundation API started")
+    logger.info("Multi-LLM integration active with conversation memory logging")
 
 @app.on_event("shutdown")
 async def shutdown_db_client():
