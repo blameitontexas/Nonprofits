@@ -755,6 +755,7 @@ const Dashboard = () => {
   const [dashboardData, setDashboardData] = useState(null);
   const [activeTab, setActiveTab] = useState('overview');
   const [loading, setLoading] = useState(true);
+  const [showCreateMemorySpace, setShowCreateMemorySpace] = useState(false);
 
   useEffect(() => {
     console.log('Dashboard mounted, user:', user);
