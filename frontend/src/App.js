@@ -719,22 +719,56 @@ const Dashboard = () => {
   const { user, logout } = React.useContext(AuthContext);
   const [dashboardData, setDashboardData] = useState(null);
   const [activeTab, setActiveTab] = useState('overview');
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    console.log('Dashboard mounted, user:', user);
+    
     const fetchDashboardData = async () => {
       try {
         const response = await axios.get(`${API}/dashboard/stats`);
+        console.log('Dashboard data fetched:', response.data);
         setDashboardData(response.data);
       } catch (error) {
         console.error('Failed to fetch dashboard data:', error);
+        // Set some default data if API fails
+        setDashboardData({
+          total_donations: 0,
+          donation_count: 0,
+          user_count: 1,
+          memory_spaces: 0,
+          recent_activities: []
+        });
+      } finally {
+        setLoading(false);
       }
     };
 
-    fetchDashboardData();
-  }, []);
+    if (user) {
+      fetchDashboardData();
+    } else {
+      setLoading(false);
+    }
+  }, [user]);
 
-  if (!user) {
+  console.log('Dashboard render - user:', user, 'loading:', loading);
+
+  // If no user, redirect to home
+  if (!user && !loading) {
+    console.log('No user found, redirecting to home');
     return <Navigate to="/" replace />;
+  }
+
+  // Show loading while checking auth
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gray-100 flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-blue-600 mx-auto mb-4"></div>
+          <p className="text-gray-600">Loading dashboard...</p>
+        </div>
+      </div>
+    );
   }
 
   return (
