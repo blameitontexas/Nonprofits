@@ -361,11 +361,11 @@ async def chat_with_ai(request: LLMChatRequest, user_id: str = None):
 
 @api_router.get("/llm/conversation-history/{user_id}")
 async def get_conversation_history(user_id: str, limit: int = 50):
-    """Get user's conversation history with timestamps"""
+    """Get user's conversation history with timestamps, sorted chronologically"""
     try:
         conversations = await db.conversation_memories.find(
             {"user_id": user_id}
-        ).sort("timestamp", -1).limit(limit).to_list(limit)
+        ).sort("timestamp", 1).limit(limit).to_list(limit)  # Sort ascending (oldest first)
         
         # Convert ObjectId to string for JSON serialization
         for conv in conversations:
