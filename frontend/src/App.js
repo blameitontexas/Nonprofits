@@ -29,12 +29,18 @@ const AuthProvider = ({ children }) => {
 
   const login = async (email, password) => {
     try {
+      console.log('Login attempt with:', email);
       const response = await axios.post(`${API}/auth/login`, { email, password });
+      console.log('Login response:', response.data);
+      
       const userData = response.data.user;
       setUser(userData);
       localStorage.setItem('synaptech_user', JSON.stringify(userData));
+      console.log('User data saved:', userData);
+      
       return userData;
     } catch (error) {
+      console.error('Login error:', error);
       throw error;
     }
   };
