@@ -840,16 +840,48 @@ const Dashboard = () => {
                 Overview
               </button>
               <button
-                onClick={() => setActiveTab('donations')}
-                className={`w-full text-left px-3 py-2 rounded ${activeTab === 'donations' ? 'bg-blue-100 text-blue-600' : 'text-gray-700 hover:bg-gray-100'}`}
+                onClick={() => setActiveTab('chat')}
+                className={`w-full text-left px-3 py-2 rounded ${activeTab === 'chat' ? 'bg-blue-100 text-blue-600' : 'text-gray-700 hover:bg-gray-100'}`}
               >
-                Donations
+                Chat with MOD
+              </button>
+              <button
+                onClick={() => setActiveTab('health')}
+                className={`w-full text-left px-3 py-2 rounded ${activeTab === 'health' ? 'bg-blue-100 text-blue-600' : 'text-gray-700 hover:bg-gray-100'}`}
+              >
+                Health Dashboard
               </button>
               <button
                 onClick={() => setActiveTab('memory-spaces')}
                 className={`w-full text-left px-3 py-2 rounded ${activeTab === 'memory-spaces' ? 'bg-blue-100 text-blue-600' : 'text-gray-700 hover:bg-gray-100'}`}
               >
                 Memory Spaces
+              </button>
+              {user.role === 'admin' && (
+                <button
+                  onClick={() => setActiveTab('users')}
+                  className={`w-full text-left px-3 py-2 rounded ${activeTab === 'users' ? 'bg-blue-100 text-blue-600' : 'text-gray-700 hover:bg-gray-100'}`}
+                >
+                  User Management
+                </button>
+              )}
+              <button
+                onClick={() => setActiveTab('documents')}
+                className={`w-full text-left px-3 py-2 rounded ${activeTab === 'documents' ? 'bg-blue-100 text-blue-600' : 'text-gray-700 hover:bg-gray-100'}`}
+              >
+                Documents
+              </button>
+              <button
+                onClick={() => setActiveTab('engagement')}
+                className={`w-full text-left px-3 py-2 rounded ${activeTab === 'engagement' ? 'bg-blue-100 text-blue-600' : 'text-gray-700 hover:bg-gray-100'}`}
+              >
+                Analytics
+              </button>
+              <button
+                onClick={() => setActiveTab('donations')}
+                className={`w-full text-left px-3 py-2 rounded ${activeTab === 'donations' ? 'bg-blue-100 text-blue-600' : 'text-gray-700 hover:bg-gray-100'}`}
+              >
+                Donations
               </button>
               <a href="/synaptech" className="block w-full text-left px-3 py-2 rounded text-gray-700 hover:bg-gray-100">
                 SynapTECH.org
