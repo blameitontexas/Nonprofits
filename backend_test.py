@@ -7,7 +7,7 @@ import time
 from datetime import datetime
 
 # Get the backend URL from the frontend .env file
-BACKEND_URL = "https://brain-nexus.preview.emergentagent.com"
+BACKEND_URL = "https://synap-omniverse.preview.emergentagent.com"
 API_URL = f"{BACKEND_URL}/api"
 
 class SynapTECHAPITest(unittest.TestCase):

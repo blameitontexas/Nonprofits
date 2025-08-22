@@ -3,7 +3,7 @@
 import requests
 import json
 
-BACKEND_URL = "https://brain-nexus.preview.emergentagent.com"
+BACKEND_URL = "https://synap-omniverse.preview.emergentagent.com"
 API_URL = f"{BACKEND_URL}/api"
 
 def test_basic_endpoints():
