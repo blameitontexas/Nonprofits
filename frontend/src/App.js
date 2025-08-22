@@ -679,11 +679,21 @@ const FeaturesSection = ({ site }) => {
   );
 };
 
-// Donation Section
+// Donation Section with Stripe Integration
 const DonationSection = ({ site }) => {
   const [donationStats, setDonationStats] = useState(null);
-  const [donationAmount, setDonationAmount] = useState(25);
+  const [selectedPackage, setSelectedPackage] = useState('medium');
+  const [customAmount, setCustomAmount] = useState('');
   const [donorInfo, setDonorInfo] = useState({ name: '', email: '', message: '' });
+  const [loading, setLoading] = useState(false);
+  const [paymentStatus, setPaymentStatus] = useState('');
+
+  const donationPackages = {
+    small: { amount: 25, label: '$25', description: 'Support our basic research' },
+    medium: { amount: 50, label: '$50', description: 'Fund a memory space for a family' },
+    large: { amount: 100, label: '$100', description: 'Support advanced AI development' },
+    premium: { amount: 250, label: '$250', description: 'Sponsor comprehensive research' }
+  };
 
   useEffect(() => {
     const fetchStats = async () => {
@@ -696,38 +706,140 @@ const DonationSection = ({ site }) => {
     };
 
     fetchStats();
+    
+    // Check if returning from Stripe
+    checkReturnFromStripe();
   }, []);
 
-  const handleDonation = async () => {
-    if (!donationAmount || donationAmount <= 0) {
-      alert('Please enter a valid donation amount');
+  const checkReturnFromStripe = () => {
+    const urlParams = new URLSearchParams(window.location.search);
+    const sessionId = urlParams.get('session_id');
+    const success = urlParams.get('success');
+    const cancelled = urlParams.get('cancelled');
+
+    if (sessionId && success) {
+      setPaymentStatus('processing');
+      pollPaymentStatus(sessionId);
+    } else if (cancelled) {
+      setPaymentStatus('cancelled');
+    }
+  };
+
+  const pollPaymentStatus = async (sessionId, attempts = 0) => {
+    const maxAttempts = 10;
+    const pollInterval = 2000;
+
+    if (attempts >= maxAttempts) {
+      setPaymentStatus('timeout');
       return;
     }
 
     try {
-      const response = await axios.post(`${API}/donations/create`, {
-        amount: donationAmount,
-        currency: 'USD',
-        payment_method: 'stripe',
-        site_source: site,
-        donor_name: donorInfo.name,
-        donor_email: donorInfo.email,
-        message: donorInfo.message
+      const response = await axios.get(`${API}/payments/checkout/status/${sessionId}`);
+      
+      if (response.data.payment_status === 'paid') {
+        setPaymentStatus('success');
+        // Refresh donation stats
+        const statsResponse = await axios.get(`${API}/donations/stats`);
+        setDonationStats(statsResponse.data);
+        
+        // Clean URL
+        window.history.replaceState({}, document.title, window.location.pathname);
+        return;
+      } else if (response.data.status === 'expired') {
+        setPaymentStatus('expired');
+        return;
+      }
+
+      // Continue polling
+      setTimeout(() => pollPaymentStatus(sessionId, attempts + 1), pollInterval);
+    } catch (error) {
+      console.error('Error checking payment status:', error);
+      setPaymentStatus('error');
+    }
+  };
+
+  const handleDonation = async () => {
+    if (loading) return;
+
+    // Validate amount
+    let amount;
+    if (selectedPackage === 'custom') {
+      amount = parseFloat(customAmount);
+      if (!amount || amount <= 0) {
+        alert('Please enter a valid donation amount');
+        return;
+      }
+    } else {
+      amount = donationPackages[selectedPackage].amount;
+    }
+
+    setLoading(true);
+    setPaymentStatus('');
+
+    try {
+      // Create checkout session
+      const response = await axios.post(`${API}/payments/checkout/session`, {
+        package_id: selectedPackage,
+        custom_amount: selectedPackage === 'custom' ? amount : undefined,
+        origin_url: window.location.origin,
+        donor_info: donorInfo
       });
 
-      if (response.data.status === 'success') {
-        alert(`${response.data.message} - Thank you for your $${donationAmount} donation!`);
-        // Reset form
-        setDonorInfo({ name: '', email: '', message: '' });
-        setDonationAmount(25);
-        // Refresh donation stats
-        window.location.reload();
+      if (response.data.url) {
+        // Redirect to Stripe Checkout
+        window.location.href = response.data.url;
       } else {
-        alert('Donation processed successfully! Thank you for your support.');
+        throw new Error('No checkout URL received');
       }
     } catch (error) {
       console.error('Donation failed:', error);
-      alert('Donation failed. Please try again.');
+      alert('Failed to process donation. Please try again.');
+      setLoading(false);
+    }
+  };
+
+  // Payment status messages
+  const renderPaymentStatus = () => {
+    switch (paymentStatus) {
+      case 'processing':
+        return (
+          <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
+            <p className="text-blue-800">🔄 Processing your donation...</p>
+          </div>
+        );
+      case 'success':
+        return (
+          <div className="bg-green-50 border border-green-200 rounded-lg p-4 mb-6">
+            <p className="text-green-800">✅ Thank you! Your donation was successful and helps advance neurological health research!</p>
+          </div>
+        );
+      case 'cancelled':
+        return (
+          <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 mb-6">
+            <p className="text-yellow-800">❌ Donation was cancelled. No charges were made.</p>
+          </div>
+        );
+      case 'expired':
+        return (
+          <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-6">
+            <p className="text-red-800">⏰ Payment session expired. Please try again.</p>
+          </div>
+        );
+      case 'timeout':
+        return (
+          <div className="bg-orange-50 border border-orange-200 rounded-lg p-4 mb-6">
+            <p className="text-orange-800">⏰ Payment verification timed out. Please check your email for confirmation.</p>
+          </div>
+        );
+      case 'error':
+        return (
+          <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-6">
+            <p className="text-red-800">❌ Error processing payment. Please try again or contact support.</p>
+          </div>
+        );
+      default:
+        return null;
     }
   };
 
@@ -757,60 +869,101 @@ const DonationSection = ({ site }) => {
         </div>
 
         <div className="max-w-md mx-auto bg-gray-50 rounded-lg p-6">
-          <h3 className="text-xl font-semibold mb-4">Make a Donation</h3>
+          {renderPaymentStatus()}
           
-          <div className="mb-4">
-            <label className="block text-sm font-medium text-gray-700 mb-2">Amount</label>
-            <div className="flex gap-2 mb-2">
-              {[25, 50, 100, 250].map(amount => (
+          <h3 className="text-xl font-semibold mb-4">🔒 Secure Donation via Stripe</h3>
+          <p className="text-sm text-gray-600 mb-4">💳 Supports Apple Pay, Google Pay, and all major credit cards</p>
+          
+          {/* Package Selection */}
+          <div className="mb-6">
+            <label className="block text-sm font-medium text-gray-700 mb-3">Select Donation Amount</label>
+            <div className="grid grid-cols-2 gap-2 mb-3">
+              {Object.entries(donationPackages).map(([key, pkg]) => (
                 <button
-                  key={amount}
-                  onClick={() => setDonationAmount(amount)}
-                  className={`px-4 py-2 rounded ${donationAmount === amount ? 'bg-blue-600 text-white' : 'bg-gray-200'}`}
+                  key={key}
+                  onClick={() => setSelectedPackage(key)}
+                  className={`p-3 rounded-lg text-center transition-colors ${
+                    selectedPackage === key
+                      ? 'bg-blue-600 text-white' 
+                      : 'bg-white border border-gray-300 hover:border-blue-400'
+                  }`}
                 >
-                  ${amount}
+                  <div className="font-semibold">{pkg.label}</div>
+                  <div className="text-xs opacity-75">{pkg.description}</div>
                 </button>
               ))}
             </div>
-            <input
-              type="number"
-              value={donationAmount}
-              onChange={(e) => setDonationAmount(Number(e.target.value))}
-              className="w-full p-2 border rounded-md"
-              placeholder="Custom amount"
-            />
+            
+            <button
+              onClick={() => setSelectedPackage('custom')}
+              className={`w-full p-3 rounded-lg text-center transition-colors ${
+                selectedPackage === 'custom'
+                  ? 'bg-blue-600 text-white' 
+                  : 'bg-white border border-gray-300 hover:border-blue-400'
+              }`}
+            >
+              <div className="font-semibold">Custom Amount</div>
+              <div className="text-xs opacity-75">Choose your own amount</div>
+            </button>
+            
+            {selectedPackage === 'custom' && (
+              <div className="mt-3">
+                <input
+                  type="number"
+                  min="1"
+                  step="0.01"
+                  value={customAmount}
+                  onChange={(e) => setCustomAmount(e.target.value)}
+                  className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                  placeholder="Enter custom amount"
+                />
+              </div>
+            )}
           </div>
 
-          <div className="mb-4">
+          {/* Donor Information (Optional) */}
+          <div className="mb-6">
+            <h4 className="text-sm font-medium text-gray-700 mb-3">Optional Information</h4>
             <input
               type="text"
               placeholder="Your Name (Optional)"
               value={donorInfo.name}
               onChange={(e) => setDonorInfo({...donorInfo, name: e.target.value})}
-              className="w-full p-2 border rounded-md mb-2"
+              className="w-full p-2 border border-gray-300 rounded-md mb-2 text-sm"
             />
             <input
               type="email"
               placeholder="Your Email (Optional)"
               value={donorInfo.email}
               onChange={(e) => setDonorInfo({...donorInfo, email: e.target.value})}
-              className="w-full p-2 border rounded-md mb-2"
+              className="w-full p-2 border border-gray-300 rounded-md mb-2 text-sm"
             />
             <textarea
               placeholder="Message (Optional)"
               value={donorInfo.message}
               onChange={(e) => setDonorInfo({...donorInfo, message: e.target.value})}
-              className="w-full p-2 border rounded-md"
-              rows="3"
+              className="w-full p-2 border border-gray-300 rounded-md text-sm"
+              rows="2"
             />
           </div>
 
           <button
             onClick={handleDonation}
-            className="w-full bg-green-600 text-white py-3 rounded-md font-semibold hover:bg-green-700 transition-colors"
+            disabled={loading}
+            className="w-full bg-green-600 text-white py-4 rounded-lg font-semibold hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center"
           >
-            Donate ${donationAmount}
+            {loading ? (
+              <>🔄 Redirecting to Stripe...</>
+            ) : (
+              <>
+                🔒 Donate {selectedPackage === 'custom' && customAmount ? `$${customAmount}` : selectedPackage !== 'custom' ? `$${donationPackages[selectedPackage].amount}` : ''}
+              </>
+            )}
           </button>
+          
+          <p className="text-xs text-gray-500 text-center mt-3">
+            🔐 Powered by Stripe • Your payment info is secure and encrypted
+          </p>
         </div>
       </div>
     </section>
