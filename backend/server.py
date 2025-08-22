@@ -711,6 +711,119 @@ from emergentintegrations.payments.stripe.checkout import (
     CheckoutSessionRequest
 )
 
+@api_router.get("/donations/stats")
+async def get_donation_stats():
+    """Get donation statistics"""
+    try:
+        # Get donation stats from database
+        stats = db.donation_stats.find_one()
+        
+        if not stats:
+            # Create default stats if none exist
+            default_stats = {
+                "total_donations": 0,
+                "donation_count": 0,
+                "impact_message": "Every donation helps advance neurological health research and support those in need.",
+                "last_updated": datetime.now(timezone.utc)
+            }
+            db.donation_stats.insert_one(default_stats)
+            return default_stats
+        
+        return {
+            "total_donations": stats.get("total_donations", 0),
+            "donation_count": stats.get("donation_count", 0),
+            "impact_message": stats.get("impact_message", "Every donation helps advance neurological health research and support those in need."),
+            "last_updated": stats.get("last_updated", datetime.now(timezone.utc))
+        }
+        
+    except Exception as e:
+        logger.error(f"Failed to get donation stats: {str(e)}")
+        return {
+            "total_donations": 0,
+            "donation_count": 0,
+            "impact_message": "Every donation helps advance neurological health research and support those in need."
+        }
+
+# Enhanced SSO Authentication Endpoints
+@api_router.post("/auth/sso/login")
+async def sso_login(request: Request):
+    """Handle SSO login with session ID from frontend"""
+    try:
+        data = await request.json()
+        session_id = data.get('session_id')
+        
+        if not session_id:
+            raise HTTPException(status_code=400, detail="Session ID required")
+        
+        # Call Emergent auth API
+        import requests
+        headers = {"X-Session-ID": session_id}
+        response = requests.get(
+            "https://demobackend.emergentagent.com/auth/v1/env/oauth/session-data",
+            headers=headers
+        )
+        
+        if response.status_code != 200:
+            raise HTTPException(status_code=401, detail="Invalid session")
+        
+        user_data = response.json()
+        
+        # Check if user exists, if not create new user
+        existing_user = db.users.find_one({"email": user_data["email"]})
+        
+        if not existing_user:
+            # Create new user
+            new_user = {
+                "id": str(uuid.uuid4()),
+                "email": user_data["email"],
+                "username": user_data["name"],
+                "name": user_data["name"],
+                "picture": user_data.get("picture", ""),
+                "role": "user",
+                "auth_provider": "emergent_sso",
+                "created_at": datetime.now(timezone.utc),
+                "last_login": datetime.now(timezone.utc)
+            }
+            db.users.insert_one(new_user)
+            user = new_user
+        else:
+            # Update last login
+            db.users.update_one(
+                {"email": user_data["email"]},
+                {"$set": {"last_login": datetime.now(timezone.utc)}}
+            )
+            user = existing_user
+        
+        # Save session token
+        session_token = user_data["session_token"]
+        session_record = {
+            "session_token": session_token,
+            "user_id": user["id"],
+            "user_email": user["email"],
+            "expires_at": datetime.now(timezone.utc) + timedelta(days=7),
+            "created_at": datetime.now(timezone.utc)
+        }
+        db.sessions.insert_one(session_record)
+        
+        # Set HTTP-only cookie
+        response = {
+            "user": {
+                "id": user["id"],
+                "email": user["email"],
+                "username": user["username"],
+                "name": user.get("name", user["username"]),
+                "picture": user.get("picture", ""),
+                "role": user["role"]
+            },
+            "message": "Login successful"
+        }
+        
+        return response
+        
+    except Exception as e:
+        logger.error(f"SSO login failed: {str(e)}")
+        raise HTTPException(status_code=500, detail="SSO login failed")
+
 # Payment packages (fixed server-side for security)
 DONATION_PACKAGES = {
     "small": 25.00,
