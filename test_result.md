@@ -101,3 +101,87 @@
 #====================================================================================================
 # Testing Data - Main Agent and testing sub agent both should log testing data below this section
 #====================================================================================================
+
+user_problem_statement: "Fix all non-functional links within the dashboard and flesh out the content and interactive elements of dashboard pages. Make MOD available on front end too. The navigation menu should both be collapsible. MOD would look better in the bottom right where the emergent text was, as its own chat window on every page of the site - though memory and other things don't work without signing in. Also there needs to be a section during and after registering that will sync your entire online life to the memory app."
+
+backend:
+  - task: "Document API endpoints for mind map, white paper, and 501c3 checklist"
+    implemented: true
+    working: "NA"
+    file: "server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+        - working: "NA"
+          agent: "main"
+          comment: "Added three new API endpoints /api/documents/synaptech-mind-map, /api/documents/white-paper, and /api/documents/501c3-checklist to serve the existing markdown documents. These endpoints read files from the app directory and return them as JSON with markdown content."
+
+  - task: "MOD LLM integration for anonymous and logged-in users"
+    implemented: true
+    working: "NA"
+    file: "server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+        - working: "NA"
+          agent: "main"
+          comment: "Existing LLM endpoints should support both anonymous and authenticated users. Need to test that /api/llm/chat works for user_id='anonymous' and logged-in users."
+
+frontend:
+  - task: "FloatingMOD component on all pages"
+    implemented: true
+    working: "NA"
+    file: "FloatingMOD.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+        - working: "NA"
+          agent: "main"
+          comment: "Created new FloatingMOD component that appears as floating chat button in bottom-right corner. Available on all pages (MainSite and Dashboard). Works for both anonymous and logged-in users with different capabilities."
+
+  - task: "Enhanced collapsible navigation"
+    implemented: true
+    working: "NA"
+    file: "App.js"
+    stuck_count: 0
+    priority: "medium"
+    needs_retesting: true
+    status_history:
+        - working: "NA"
+          agent: "main"
+          comment: "Enhanced Header component with fully responsive mobile navigation. Added AnimatePresence for smooth transitions. Mobile menu now includes all navigation items and collapses properly."
+
+  - task: "Fixed document links in dashboard"
+    implemented: true
+    working: "NA"
+    file: "App.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+        - working: "NA"
+          agent: "main"
+          comment: "Document links in DocumentsManager component now point to proper backend API endpoints. Links should open documents in new tabs and display markdown content."
+
+metadata:
+  created_by: "main_agent"
+  version: "1.0"
+  test_sequence: 1
+  run_ui: false
+
+test_plan:
+  current_focus:
+    - "Document API endpoints for mind map, white paper, and 501c3 checklist"
+    - "FloatingMOD component on all pages"
+    - "MOD LLM integration for anonymous and logged-in users"
+    - "Fixed document links in dashboard"
+  stuck_tasks: []
+  test_all: false
+  test_priority: "high_first"
+
+agent_communication:
+    - agent: "main"
+      message: "Implemented Phase 1 of the user requirements: 1) Created FloatingMOD component available on all pages with different capabilities for anonymous vs logged-in users, 2) Enhanced navigation with full mobile responsiveness and smooth animations, 3) Added backend API endpoints for serving documents (mind map, white paper, 501c3 checklist), 4) Fixed document links in dashboard to point to proper backend endpoints. Ready for backend testing first, then frontend testing."
