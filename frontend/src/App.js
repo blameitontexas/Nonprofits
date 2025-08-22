@@ -9,6 +9,9 @@ import './App.css';
 import EnhancedConversationMemory from './components/EnhancedConversationMemory';
 import HealthDashboard from './components/HealthDashboard';
 import FloatingMOD from './components/FloatingMOD';
+import UserManagement from './components/UserManagement';
+import MemorySpacesManager from './components/MemorySpacesManager';
+import DocumentViewer from './components/DocumentViewer';
 
 // Placeholder components for dashboard features
 const MemorySpacesManager = ({ userId }) => (
