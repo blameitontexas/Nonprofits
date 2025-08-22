@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { 
   FileText, Download, ExternalLink, X, Calendar, 
-  User, Clock, Share, Print, Search, ZoomIn, ZoomOut
+  User, Clock, Share, Printer, Search, ZoomIn, ZoomOut
 } from 'lucide-react';
 import axios from 'axios';
 
