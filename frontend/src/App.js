@@ -13,68 +13,79 @@ import UserManagement from './components/UserManagement';
 import MemorySpacesManager from './components/MemorySpacesManager';
 import DocumentViewer from './components/DocumentViewer';
 
-// Placeholder components for dashboard features
-const MemorySpacesManager = ({ userId }) => (
-  <div className="p-4 bg-gray-50 rounded-lg">
-    <p className="text-gray-600">Memory Spaces management interface for user {userId}</p>
-    <p className="text-sm text-gray-500 mt-2">Features: Create, edit, and manage memory spaces</p>
-  </div>
-);
+// Enhanced Documents Manager with proper viewer integration
+const DocumentsManager = ({ userId, userRole }) => {
+  const [selectedDocument, setSelectedDocument] = useState(null);
+  const [showViewer, setShowViewer] = useState(false);
 
-const UserManagement = () => (
-  <div className="p-4 bg-gray-50 rounded-lg">
-    <p className="text-gray-600">User management interface for administrators</p>
-    <p className="text-sm text-gray-500 mt-2">Features: View users, manage permissions, user analytics</p>
-  </div>
-);
+  const handleViewDocument = (docType) => {
+    setSelectedDocument(docType);
+    setShowViewer(true);
+  };
 
-const DocumentsManager = ({ userId, userRole }) => (
-  <div className="p-4 bg-gray-50 rounded-lg">
-    <div className="space-y-4">
-      <div>
-        <h4 className="font-semibold text-gray-900 mb-2">📋 Available Documentation</h4>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="bg-white p-4 rounded-lg border border-gray-200">
-            <h5 className="font-medium text-gray-900 mb-2">🧠 SynapTECH Mind Map</h5>
-            <p className="text-sm text-gray-600 mb-3">Complete ecosystem visualization with interconnections</p>
-            <a 
-              href="/api/documents/synaptech-mind-map" 
-              className="text-blue-600 hover:text-blue-800 text-sm"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              View Mind Map →
-            </a>
+  return (
+    <>
+      <div className="p-4 bg-gray-50 rounded-lg">
+        <div className="space-y-4">
+          <div>
+            <h4 className="font-semibold text-gray-900 mb-2">📋 Available Documentation</h4>
+            <p className="text-sm text-gray-600 mb-4">
+              Official SynapTECH Research Foundation documentation and resources
+            </p>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="bg-white p-4 rounded-lg border border-gray-200 hover:border-blue-300 transition-colors">
+                <h5 className="font-medium text-gray-900 mb-2">🧠 SynapTECH Mind Map</h5>
+                <p className="text-sm text-gray-600 mb-3">Complete ecosystem visualization with interconnections</p>
+                <button
+                  onClick={() => handleViewDocument('synaptech-mind-map')}
+                  className="text-blue-600 hover:text-blue-800 text-sm font-medium"
+                >
+                  View Mind Map →
+                </button>
+              </div>
+              <div className="bg-white p-4 rounded-lg border border-gray-200 hover:border-blue-300 transition-colors">
+                <h5 className="font-medium text-gray-900 mb-2">📄 Technical White Paper</h5>
+                <p className="text-sm text-gray-600 mb-3">15-page technical implementation guide</p>
+                <button
+                  onClick={() => handleViewDocument('white-paper')}
+                  className="text-blue-600 hover:text-blue-800 text-sm font-medium"
+                >
+                  View White Paper →
+                </button>
+              </div>
+              <div className="bg-white p-4 rounded-lg border border-gray-200 hover:border-blue-300 transition-colors">
+                <h5 className="font-medium text-gray-900 mb-2">📋 501(c)(3) Checklist</h5>
+                <p className="text-sm text-gray-600 mb-3">85% ready for IRS filing</p>
+                <button
+                  onClick={() => handleViewDocument('501c3-checklist')}
+                  className="text-blue-600 hover:text-blue-800 text-sm font-medium"
+                >
+                  View Checklist →
+                </button>
+              </div>
+            </div>
           </div>
-          <div className="bg-white p-4 rounded-lg border border-gray-200">
-            <h5 className="font-medium text-gray-900 mb-2">📄 Technical White Paper</h5>
-            <p className="text-sm text-gray-600 mb-3">15-page technical implementation guide</p>
-            <a 
-              href="/api/documents/white-paper" 
-              className="text-blue-600 hover:text-blue-800 text-sm"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              View White Paper →
-            </a>
-          </div>
-          <div className="bg-white p-4 rounded-lg border border-gray-200">
-            <h5 className="font-medium text-gray-900 mb-2">📋 501(c)(3) Checklist</h5>
-            <p className="text-sm text-gray-600 mb-3">85% ready for IRS filing</p>
-            <a 
-              href="/api/documents/501c3-checklist" 
-              className="text-blue-600 hover:text-blue-800 text-sm"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              View Checklist →
-            </a>
+          
+          <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+            <h5 className="font-semibold text-blue-900 mb-2">📧 Contact Information</h5>
+            <p className="text-blue-800 text-sm">
+              For questions about these documents or SynapTECH Research Foundation:
+            </p>
+            <p className="text-blue-900 font-medium mt-1">
+              admin@synaptechresearchfoundation.org
+            </p>
           </div>
         </div>
       </div>
-    </div>
-  </div>
-);
+
+      <DocumentViewer
+        documentType={selectedDocument}
+        isOpen={showViewer}
+        onClose={() => setShowViewer(false)}
+      />
+    </>
+  );
+};
 
 const EngagementAnalytics = ({ userId, userRole }) => (
   <div className="p-4 bg-gray-50 rounded-lg">
@@ -224,36 +235,36 @@ const Header = ({ site, onLoginClick }) => {
               <button className="text-gray-700 hover:text-blue-600 transition-colors font-medium flex items-center">
                 Sites <ChevronRight className="h-4 w-4 ml-1" />
               </button>
-              <div className="absolute top-full left-0 mt-1 w-48 bg-white rounded-lg shadow-lg border hidden group-hover:block z-50">
+              <div className="absolute top-full left-0 mt-1 w-56 bg-white rounded-lg shadow-lg border hidden group-hover:block z-50">
                 <button 
                   onClick={() => handleSiteNavigation('/synaptech')}
                   className="block w-full text-left px-4 py-2 text-gray-700 hover:bg-blue-50 hover:text-blue-600 rounded-t-lg"
                 >
-                  SynapTECH Foundation
+                  SynapTECH Research Foundation
                 </button>
                 <button 
                   onClick={() => handleSiteNavigation('/cryptocure')}
                   className="block w-full text-left px-4 py-2 text-gray-700 hover:bg-green-50 hover:text-green-600"
                 >
-                  CryptoCure
+                  CryptoCure Foundation
                 </button>
                 <button 
                   onClick={() => handleSiteNavigation('/neuroquest')}
                   className="block w-full text-left px-4 py-2 text-gray-700 hover:bg-purple-50 hover:text-purple-600"
                 >
-                  NeuroQuest
+                  NeuroQuest Platform
                 </button>
                 <button 
                   onClick={() => handleSiteNavigation('/modme')}
                   className="block w-full text-left px-4 py-2 text-gray-700 hover:bg-indigo-50 hover:text-indigo-600"
                 >
-                  MOD Research
+                  MOD Research Hub
                 </button>
                 <button 
                   onClick={() => handleSiteNavigation('/spaces')}
                   className="block w-full text-left px-4 py-2 text-gray-700 hover:bg-pink-50 hover:text-pink-600 rounded-b-lg"
                 >
-                  SynapSPACE
+                  SynapSPACE Memory Platform
                 </button>
               </div>
             </div>
@@ -331,31 +342,31 @@ const Header = ({ site, onLoginClick }) => {
                     onClick={() => handleSiteNavigation('/synaptech')}
                     className="block w-full text-left text-gray-700 hover:text-blue-600 px-4 py-2 rounded-lg hover:bg-gray-50"
                   >
-                    SynapTECH Foundation
+                    SynapTECH Research Foundation
                   </button>
                   <button 
                     onClick={() => handleSiteNavigation('/cryptocure')}
                     className="block w-full text-left text-gray-700 hover:text-green-600 px-4 py-2 rounded-lg hover:bg-gray-50"
                   >
-                    CryptoCure
+                    CryptoCure Foundation
                   </button>
                   <button 
                     onClick={() => handleSiteNavigation('/neuroquest')}
                     className="block w-full text-left text-gray-700 hover:text-purple-600 px-4 py-2 rounded-lg hover:bg-gray-50"
                   >
-                    NeuroQuest
+                    NeuroQuest Platform
                   </button>
                   <button 
                     onClick={() => handleSiteNavigation('/modme')}
                     className="block w-full text-left text-gray-700 hover:text-indigo-600 px-4 py-2 rounded-lg hover:bg-gray-50"
                   >
-                    MOD Research
+                    MOD Research Hub
                   </button>
                   <button 
                     onClick={() => handleSiteNavigation('/spaces')}
                     className="block w-full text-left text-gray-700 hover:text-pink-600 px-4 py-2 rounded-lg hover:bg-gray-50"
                   >
-                    SynapSPACE
+                    SynapSPACE Memory Platform
                   </button>
                 </div>
                 
@@ -945,13 +956,14 @@ const LoginModal = ({ isOpen, onClose }) => {
   );
 };
 
-// Dashboard Component
+// Dashboard Component with Collapsible Navigation
 const Dashboard = () => {
   const { user, logout } = React.useContext(AuthContext);
   const [dashboardData, setDashboardData] = useState(null);
   const [activeTab, setActiveTab] = useState('overview');
   const [loading, setLoading] = useState(true);
   const [showCreateMemorySpace, setShowCreateMemorySpace] = useState(false);
+  const [isNavCollapsed, setIsNavCollapsed] = useState(false);
 
   useEffect(() => {
     console.log('Dashboard mounted, user:', user);
@@ -1015,17 +1027,27 @@ const Dashboard = () => {
 
   return (
     <div className="min-h-screen bg-gray-100">
+      {/* Collapsible Header */}
       <div className="bg-white shadow-sm">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center py-4">
-            <h1 className="text-2xl font-bold text-gray-900">
-              {user.role === 'admin' ? 'Admin Dashboard' : 'User Dashboard'}
-            </h1>
+            <div className="flex items-center space-x-4">
+              <button
+                onClick={() => setIsNavCollapsed(!isNavCollapsed)}
+                className="p-2 text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-colors lg:hidden"
+              >
+                {isNavCollapsed ? <Menu className="h-5 w-5" /> : <X className="h-5 w-5" />}
+              </button>
+              <Brain className="h-8 w-8 text-blue-600" />
+              <h1 className="text-2xl font-bold text-gray-900">
+                {user.role === 'admin' ? 'Admin Dashboard' : 'SynapTECH Dashboard'}
+              </h1>
+            </div>
             <div className="flex items-center space-x-4">
               <span className="text-gray-700">Welcome, {user.username}</span>
               <button
                 onClick={logout}
-                className="bg-red-600 text-white px-4 py-2 rounded-md hover:bg-red-700"
+                className="bg-red-600 text-white px-4 py-2 rounded-md hover:bg-red-700 transition-colors"
               >
                 Logout
               </button>
@@ -1035,79 +1057,88 @@ const Dashboard = () => {
       </div>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-          <div className="bg-white rounded-lg shadow p-6">
-            <h3 className="text-lg font-semibold text-gray-900 mb-4">Navigation</h3>
-            <nav className="space-y-2">
-              <button
-                onClick={() => setActiveTab('overview')}
-                className={`w-full text-left px-3 py-2 rounded ${activeTab === 'overview' ? 'bg-blue-100 text-blue-600' : 'text-gray-700 hover:bg-gray-100'}`}
-              >
-                Overview
-              </button>
-              <button
-                onClick={() => setActiveTab('chat')}
-                className={`w-full text-left px-3 py-2 rounded ${activeTab === 'chat' ? 'bg-blue-100 text-blue-600' : 'text-gray-700 hover:bg-gray-100'}`}
-              >
-                Chat with MOD
-              </button>
-              <button
-                onClick={() => setActiveTab('health')}
-                className={`w-full text-left px-3 py-2 rounded ${activeTab === 'health' ? 'bg-blue-100 text-blue-600' : 'text-gray-700 hover:bg-gray-100'}`}
-              >
-                Health Dashboard
-              </button>
-              <button
-                onClick={() => setActiveTab('memory-spaces')}
-                className={`w-full text-left px-3 py-2 rounded ${activeTab === 'memory-spaces' ? 'bg-blue-100 text-blue-600' : 'text-gray-700 hover:bg-gray-100'}`}
-              >
-                Memory Spaces
-              </button>
-              {user.role === 'admin' && (
+        <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+          {/* Collapsible Sidebar Navigation */}
+          <div className={`lg:col-span-1 ${isNavCollapsed ? 'hidden' : 'block'}`}>
+            <div className="bg-white rounded-lg shadow p-6 sticky top-24">
+              <h3 className="text-lg font-semibold text-gray-900 mb-4">Navigation</h3>
+              <nav className="space-y-2">
                 <button
-                  onClick={() => setActiveTab('users')}
-                  className={`w-full text-left px-3 py-2 rounded ${activeTab === 'users' ? 'bg-blue-100 text-blue-600' : 'text-gray-700 hover:bg-gray-100'}`}
+                  onClick={() => setActiveTab('overview')}
+                  className={`w-full text-left px-3 py-2 rounded ${activeTab === 'overview' ? 'bg-blue-100 text-blue-600' : 'text-gray-700 hover:bg-gray-100'}`}
                 >
-                  User Management
+                  Overview
                 </button>
-              )}
-              <button
-                onClick={() => setActiveTab('documents')}
-                className={`w-full text-left px-3 py-2 rounded ${activeTab === 'documents' ? 'bg-blue-100 text-blue-600' : 'text-gray-700 hover:bg-gray-100'}`}
-              >
-                Documents
-              </button>
-              <button
-                onClick={() => setActiveTab('engagement')}
-                className={`w-full text-left px-3 py-2 rounded ${activeTab === 'engagement' ? 'bg-blue-100 text-blue-600' : 'text-gray-700 hover:bg-gray-100'}`}
-              >
-                Analytics
-              </button>
-              <button
-                onClick={() => setActiveTab('donations')}
-                className={`w-full text-left px-3 py-2 rounded ${activeTab === 'donations' ? 'bg-blue-100 text-blue-600' : 'text-gray-700 hover:bg-gray-100'}`}
-              >
-                Donations
-              </button>
-              <a href="/synaptech" className="block w-full text-left px-3 py-2 rounded text-gray-700 hover:bg-gray-100">
-                SynapTECH.org
-              </a>
-              <a href="/cryptocure" className="block w-full text-left px-3 py-2 rounded text-gray-700 hover:bg-gray-100">
-                CryptoCure.org
-              </a>
-              <a href="/neuroquest" className="block w-full text-left px-3 py-2 rounded text-gray-700 hover:bg-gray-100">
-                NeuroQuest.org
-              </a>
-              <a href="/modme" className="block w-full text-left px-3 py-2 rounded text-gray-700 hover:bg-gray-100">
-                Modme.io
-              </a>
-              <a href="/spaces" className="block w-full text-left px-3 py-2 rounded text-gray-700 hover:bg-gray-100">
-                SynapSPACE
-              </a>
-            </nav>
+                <button
+                  onClick={() => setActiveTab('chat')}
+                  className={`w-full text-left px-3 py-2 rounded ${activeTab === 'chat' ? 'bg-blue-100 text-blue-600' : 'text-gray-700 hover:bg-gray-100'}`}
+                >
+                  Chat with MOD
+                </button>
+                <button
+                  onClick={() => setActiveTab('health')}
+                  className={`w-full text-left px-3 py-2 rounded ${activeTab === 'health' ? 'bg-blue-100 text-blue-600' : 'text-gray-700 hover:bg-gray-100'}`}
+                >
+                  Health Dashboard
+                </button>
+                <button
+                  onClick={() => setActiveTab('memory-spaces')}
+                  className={`w-full text-left px-3 py-2 rounded ${activeTab === 'memory-spaces' ? 'bg-blue-100 text-blue-600' : 'text-gray-700 hover:bg-gray-100'}`}
+                >
+                  Memory Spaces
+                </button>
+                {user.role === 'admin' && (
+                  <button
+                    onClick={() => setActiveTab('users')}
+                    className={`w-full text-left px-3 py-2 rounded ${activeTab === 'users' ? 'bg-blue-100 text-blue-600' : 'text-gray-700 hover:bg-gray-100'}`}
+                  >
+                    User Management
+                  </button>
+                )}
+                <button
+                  onClick={() => setActiveTab('documents')}
+                  className={`w-full text-left px-3 py-2 rounded ${activeTab === 'documents' ? 'bg-blue-100 text-blue-600' : 'text-gray-700 hover:bg-gray-100'}`}
+                >
+                  Documents
+                </button>
+                <button
+                  onClick={() => setActiveTab('engagement')}
+                  className={`w-full text-left px-3 py-2 rounded ${activeTab === 'engagement' ? 'bg-blue-100 text-blue-600' : 'text-gray-700 hover:bg-gray-100'}`}
+                >
+                  Analytics
+                </button>
+                <button
+                  onClick={() => setActiveTab('donations')}
+                  className={`w-full text-left px-3 py-2 rounded ${activeTab === 'donations' ? 'bg-blue-100 text-blue-600' : 'text-gray-700 hover:bg-gray-100'}`}
+                >
+                  Donations
+                </button>
+                
+                {/* Platform Links */}
+                <div className="border-t border-gray-200 pt-3 mt-3">
+                  <p className="text-sm font-semibold text-gray-900 mb-2">Our Platforms</p>
+                  <a href="/synaptech" className="block w-full text-left px-3 py-2 rounded text-gray-700 hover:bg-gray-100 text-sm">
+                    SynapTECH Research Foundation
+                  </a>
+                  <a href="/cryptocure" className="block w-full text-left px-3 py-2 rounded text-gray-700 hover:bg-gray-100 text-sm">
+                    CryptoCure Foundation
+                  </a>
+                  <a href="/neuroquest" className="block w-full text-left px-3 py-2 rounded text-gray-700 hover:bg-gray-100 text-sm">
+                    NeuroQuest Platform
+                  </a>
+                  <a href="/modme" className="block w-full text-left px-3 py-2 rounded text-gray-700 hover:bg-gray-100 text-sm">
+                    MOD Research Hub
+                  </a>
+                  <a href="/spaces" className="block w-full text-left px-3 py-2 rounded text-gray-700 hover:bg-gray-100 text-sm">
+                    SynapSPACE Memory Platform
+                  </a>
+                </div>
+              </nav>
+            </div>
           </div>
 
-          <div className="md:col-span-3">
+          {/* Main Content */}
+          <div className={`${isNavCollapsed ? 'lg:col-span-4' : 'lg:col-span-3'}`}>
             {activeTab === 'overview' && dashboardData && (
               <div className="space-y-6">
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
@@ -1199,19 +1230,10 @@ const Dashboard = () => {
             {activeTab === 'memory-spaces' && (
               <div className="space-y-6">
                 <div className="bg-white rounded-lg shadow p-6">
-                  <div className="flex justify-between items-center mb-4">
-                    <h3 className="text-lg font-semibold text-gray-900 flex items-center">
-                      <Users className="h-6 w-6 mr-2 text-purple-600" />
-                      Memory Spaces
-                    </h3>
-                    <button 
-                      onClick={() => setShowCreateMemorySpace(true)}
-                      className="bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700 flex items-center"
-                    >
-                      <Plus className="h-4 w-4 mr-2" />
-                      Create Memory Space
-                    </button>
-                  </div>
+                  <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
+                    <Users className="h-6 w-6 mr-2 text-purple-600" />
+                    Memory Spaces Management
+                  </h3>
                   <MemorySpacesManager userId={user.id} />
                 </div>
               </div>
@@ -1222,7 +1244,7 @@ const Dashboard = () => {
                 <div className="bg-white rounded-lg shadow p-6">
                   <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
                     <Users className="h-6 w-6 mr-2 text-blue-600" />
-                    User Management
+                    User Management System
                   </h3>
                   <UserManagement />
                 </div>
@@ -1238,11 +1260,11 @@ const Dashboard = () => {
                       Documents & Research
                     </h3>
                     <div className="flex space-x-2">
-                      <button className="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 flex items-center">
+                      <button className="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 flex items-center text-sm">
                         <Download className="h-4 w-4 mr-2" />
                         Download Reports
                       </button>
-                      <button className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 flex items-center">
+                      <button className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 flex items-center text-sm">
                         <Eye className="h-4 w-4 mr-2" />
                         View All
                       </button>
@@ -1311,6 +1333,9 @@ const MainSite = ({ site }) => {
                 Advancing neurological health through innovation and compassion. 
                 Using modern technology to help people wherever possible.
               </p>
+              <p className="text-gray-400 mt-3">
+                Contact: <span className="text-blue-300">admin@synaptechresearchfoundation.org</span>
+              </p>
             </div>
             
             <div>
@@ -1326,11 +1351,11 @@ const MainSite = ({ site }) => {
             <div>
               <h4 className="font-semibold mb-4">Our Platforms</h4>
               <ul className="space-y-2 text-gray-400">
-                <li><button onClick={() => window.location.href = '/synaptech'} className="hover:text-white transition-colors">SynapTECH</button></li>
-                <li><button onClick={() => window.location.href = '/cryptocure'} className="hover:text-white transition-colors">CryptoCure</button></li>
-                <li><button onClick={() => window.location.href = '/neuroquest'} className="hover:text-white transition-colors">NeuroQuest</button></li>
-                <li><button onClick={() => window.location.href = '/modme'} className="hover:text-white transition-colors">MOD Research</button></li>
-                <li><button onClick={() => window.location.href = '/spaces'} className="hover:text-white transition-colors">SynapSPACE</button></li>
+                <li><button onClick={() => window.location.href = '/synaptech'} className="hover:text-white transition-colors">SynapTECH Research Foundation</button></li>
+                <li><button onClick={() => window.location.href = '/cryptocure'} className="hover:text-white transition-colors">CryptoCure Foundation</button></li>
+                <li><button onClick={() => window.location.href = '/neuroquest'} className="hover:text-white transition-colors">NeuroQuest Platform</button></li>
+                <li><button onClick={() => window.location.href = '/modme'} className="hover:text-white transition-colors">MOD Research Hub</button></li>
+                <li><button onClick={() => window.location.href = '/spaces'} className="hover:text-white transition-colors">SynapSPACE Memory Platform</button></li>
               </ul>
             </div>
           </div>
