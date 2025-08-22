@@ -710,6 +710,230 @@ from emergentintegrations.payments.stripe.checkout import (
     CheckoutStatusResponse, 
     CheckoutSessionRequest
 )
+
+# Payment packages (fixed server-side for security)
+DONATION_PACKAGES = {
+    "small": 25.00,
+    "medium": 50.00, 
+    "large": 100.00,
+    "premium": 250.00,
+    "custom": None  # For custom amounts
+}
+
+# Stripe Payment Endpoints
+@api_router.post("/payments/checkout/session")
+async def create_checkout_session(request: Request):
+    """Create Stripe checkout session for donations"""
+    try:
+        data = await request.json()
+        package_id = data.get('package_id', 'custom')
+        custom_amount = data.get('custom_amount')
+        origin_url = data.get('origin_url')
+        
+        if not origin_url:
+            raise HTTPException(status_code=400, detail="Origin URL is required")
+        
+        # Get amount from server-side packages (security)
+        if package_id == 'custom':
+            if not custom_amount or custom_amount <= 0:
+                raise HTTPException(status_code=400, detail="Valid custom amount required")
+            amount = float(custom_amount)
+        else:
+            if package_id not in DONATION_PACKAGES:
+                raise HTTPException(status_code=400, detail="Invalid donation package")
+            amount = DONATION_PACKAGES[package_id]
+        
+        # Get Stripe API key from environment
+        stripe_api_key = os.environ.get('STRIPE_API_KEY')
+        if not stripe_api_key:
+            raise HTTPException(status_code=500, detail="Stripe API key not configured")
+        
+        # Initialize Stripe checkout
+        host_url = str(request.base_url)
+        webhook_url = f"{host_url}api/webhook/stripe"
+        stripe_checkout = StripeCheckout(api_key=stripe_api_key, webhook_url=webhook_url)
+        
+        # Create dynamic URLs
+        success_url = f"{origin_url}/?success=true&session_id={{CHECKOUT_SESSION_ID}}"
+        cancel_url = f"{origin_url}/?cancelled=true"
+        
+        # Create checkout session
+        checkout_request = CheckoutSessionRequest(
+            amount=amount,
+            currency="usd",
+            success_url=success_url,
+            cancel_url=cancel_url,
+            metadata={
+                "donation_package": package_id,
+                "amount": str(amount),
+                "source": "synaptech_donation",
+                "timestamp": datetime.now(timezone.utc).isoformat()
+            }
+        )
+        
+        session = await stripe_checkout.create_checkout_session(checkout_request)
+        
+        # Save payment transaction record
+        transaction = {
+            "transaction_id": str(uuid.uuid4()),
+            "session_id": session.session_id,
+            "amount": amount,
+            "currency": "USD",
+            "package_id": package_id,
+            "payment_status": "pending",
+            "stripe_status": "created",
+            "created_at": datetime.now(timezone.utc),
+            "updated_at": datetime.now(timezone.utc),
+            "metadata": {
+                "donation_package": package_id,
+                "source": "synaptech_donation"
+            }
+        }
+        
+        db.payment_transactions.insert_one(transaction)
+        
+        return {
+            "url": session.url,
+            "session_id": session.session_id,
+            "amount": amount,
+            "currency": "USD"
+        }
+        
+    except Exception as e:
+        logger.error(f"Failed to create checkout session: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Failed to create checkout session: {str(e)}")
+
+@api_router.get("/payments/checkout/status/{session_id}")
+async def get_payment_status(session_id: str):
+    """Get payment status and update transaction record"""
+    try:
+        # Get Stripe API key
+        stripe_api_key = os.environ.get('STRIPE_API_KEY')
+        if not stripe_api_key:
+            raise HTTPException(status_code=500, detail="Stripe API key not configured")
+        
+        # Initialize Stripe checkout
+        stripe_checkout = StripeCheckout(api_key=stripe_api_key, webhook_url="")
+        
+        # Get status from Stripe
+        checkout_status = await stripe_checkout.get_checkout_status(session_id)
+        
+        # Find existing transaction
+        transaction = db.payment_transactions.find_one({"session_id": session_id})
+        if not transaction:
+            raise HTTPException(status_code=404, detail="Payment transaction not found")
+        
+        # Update transaction status (prevent double processing)
+        if transaction["payment_status"] != "completed" and checkout_status.payment_status == "paid":
+            # Update to completed
+            db.payment_transactions.update_one(
+                {"session_id": session_id},
+                {
+                    "$set": {
+                        "payment_status": "completed",
+                        "stripe_status": checkout_status.status,
+                        "stripe_payment_status": checkout_status.payment_status,
+                        "amount_total": checkout_status.amount_total / 100,  # Convert from cents
+                        "updated_at": datetime.now(timezone.utc),
+                        "completed_at": datetime.now(timezone.utc)
+                    }
+                }
+            )
+            
+            # Update donation stats
+            current_stats = db.donation_stats.find_one() or {
+                "total_donations": 0,
+                "donation_count": 0,
+                "impact_message": "Every donation helps advance neurological health research and support those in need."
+            }
+            
+            db.donation_stats.replace_one(
+                {},
+                {
+                    "total_donations": current_stats["total_donations"] + (checkout_status.amount_total / 100),
+                    "donation_count": current_stats["donation_count"] + 1,
+                    "impact_message": "Every donation helps advance neurological health research and support those in need.",
+                    "last_updated": datetime.now(timezone.utc)
+                },
+                upsert=True
+            )
+        elif checkout_status.status == "expired":
+            # Update to expired
+            db.payment_transactions.update_one(
+                {"session_id": session_id},
+                {
+                    "$set": {
+                        "payment_status": "expired",
+                        "stripe_status": checkout_status.status,
+                        "updated_at": datetime.now(timezone.utc)
+                    }
+                }
+            )
+        
+        return {
+            "session_id": session_id,
+            "status": checkout_status.status,
+            "payment_status": checkout_status.payment_status,
+            "amount_total": checkout_status.amount_total,
+            "currency": checkout_status.currency,
+            "metadata": checkout_status.metadata
+        }
+        
+    except Exception as e:
+        logger.error(f"Failed to get payment status: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Failed to get payment status: {str(e)}")
+
+@api_router.post("/webhook/stripe")
+async def stripe_webhook(request: Request):
+    """Handle Stripe webhooks"""
+    try:
+        # Get Stripe API key
+        stripe_api_key = os.environ.get('STRIPE_API_KEY')
+        if not stripe_api_key:
+            raise HTTPException(status_code=500, detail="Stripe API key not configured")
+        
+        # Get webhook body and signature
+        body = await request.body()
+        signature = request.headers.get("Stripe-Signature")
+        
+        if not signature:
+            raise HTTPException(status_code=400, detail="Missing Stripe signature")
+        
+        # Initialize Stripe checkout
+        stripe_checkout = StripeCheckout(api_key=stripe_api_key, webhook_url="")
+        
+        # Handle webhook
+        webhook_response = await stripe_checkout.handle_webhook(body, signature)
+        
+        # Process webhook event
+        if webhook_response.event_type == "checkout.session.completed":
+            session_id = webhook_response.session_id
+            
+            # Update transaction in database
+            transaction = db.payment_transactions.find_one({"session_id": session_id})
+            if transaction and transaction["payment_status"] != "completed":
+                db.payment_transactions.update_one(
+                    {"session_id": session_id},
+                    {
+                        "$set": {
+                            "payment_status": "completed",
+                            "stripe_payment_status": webhook_response.payment_status,
+                            "updated_at": datetime.now(timezone.utc),
+                            "completed_at": datetime.now(timezone.utc),
+                            "webhook_processed": True
+                        }
+                    }
+                )
+                
+                logger.info(f"Webhook processed for session {session_id}: payment completed")
+        
+        return {"status": "success", "event_id": webhook_response.event_id}
+        
+    except Exception as e:
+        logger.error(f"Webhook processing failed: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Webhook processing failed: {str(e)}")
+
+# Document Endpoints
 @api_router.get("/documents/synaptech-mind-map")
 async def get_synaptech_mind_map():
     """Serve the SynapTECH Mind Map document"""
