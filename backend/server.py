@@ -703,7 +703,13 @@ async def get_transparency_info():
         "last_updated": datetime.now(timezone.utc).isoformat()
     }
 
-# Document Endpoints
+# Payment and Stripe Integration
+from emergentintegrations.payments.stripe.checkout import (
+    StripeCheckout, 
+    CheckoutSessionResponse, 
+    CheckoutStatusResponse, 
+    CheckoutSessionRequest
+)
 @api_router.get("/documents/synaptech-mind-map")
 async def get_synaptech_mind_map():
     """Serve the SynapTECH Mind Map document"""
