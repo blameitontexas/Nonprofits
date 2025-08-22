@@ -703,6 +703,73 @@ async def get_transparency_info():
         "last_updated": datetime.now(timezone.utc).isoformat()
     }
 
+# Document Endpoints
+@api_router.get("/documents/synaptech-mind-map")
+async def get_synaptech_mind_map():
+    """Serve the SynapTECH Mind Map document"""
+    try:
+        # Check if file exists
+        mind_map_path = Path(__file__).parent.parent / "SYNAPTECH_MIND_MAP.md"
+        if not mind_map_path.exists():
+            raise HTTPException(status_code=404, detail="Mind Map document not found")
+        
+        with open(mind_map_path, 'r', encoding='utf-8') as file:
+            content = file.read()
+        
+        return {
+            "title": "SynapTECH Mind Map",
+            "content": content,
+            "type": "markdown",
+            "last_updated": datetime.now(timezone.utc).isoformat()
+        }
+    except Exception as e:
+        logger.error(f"Failed to serve mind map: {str(e)}")
+        raise HTTPException(status_code=500, detail="Failed to retrieve mind map")
+
+@api_router.get("/documents/white-paper")
+async def get_white_paper():
+    """Serve the SynapTECH White Paper document"""
+    try:
+        # Check if file exists
+        white_paper_path = Path(__file__).parent.parent / "SYNAPTECH_WHITE_PAPER.md"
+        if not white_paper_path.exists():
+            raise HTTPException(status_code=404, detail="White Paper document not found")
+        
+        with open(white_paper_path, 'r', encoding='utf-8') as file:
+            content = file.read()
+        
+        return {
+            "title": "SynapTECH Technical White Paper",
+            "content": content,
+            "type": "markdown",
+            "last_updated": datetime.now(timezone.utc).isoformat()
+        }
+    except Exception as e:
+        logger.error(f"Failed to serve white paper: {str(e)}")
+        raise HTTPException(status_code=500, detail="Failed to retrieve white paper")
+
+@api_router.get("/documents/501c3-checklist")
+async def get_501c3_checklist():
+    """Serve the 501(c)(3) Checklist document"""
+    try:
+        # Check if file exists
+        checklist_path = Path(__file__).parent.parent / "SYNAPTECH_501C3_CHECKLIST.md"
+        if not checklist_path.exists():
+            raise HTTPException(status_code=404, detail="501(c)(3) Checklist document not found")
+        
+        with open(checklist_path, 'r', encoding='utf-8') as file:
+            content = file.read()
+        
+        return {
+            "title": "SynapTECH 501(c)(3) Checklist",
+            "content": content,
+            "type": "markdown",
+            "last_updated": datetime.now(timezone.utc).isoformat()
+        }
+    except Exception as e:
+        logger.error(f"Failed to serve 501c3 checklist: {str(e)}")
+        raise HTTPException(status_code=500, detail="Failed to retrieve 501c3 checklist")
+
 # Include router in main app
 app.include_router(api_router)
 
