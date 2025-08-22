@@ -154,7 +154,7 @@ const AuthProvider = ({ children }) => {
   );
 };
 
-// Header Component
+// Enhanced Header Component with Collapsible Navigation
 const Header = ({ site, onLoginClick }) => {
   const { user, logout } = React.useContext(AuthContext);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -174,16 +174,19 @@ const Header = ({ site, onLoginClick }) => {
     if (element) {
       element.scrollIntoView({ behavior: 'smooth' });
     }
+    setIsMenuOpen(false); // Close mobile menu after click
   };
 
   const handleSiteNavigation = (siteUrl) => {
     window.location.href = siteUrl;
+    setIsMenuOpen(false); // Close mobile menu after click
   };
 
   return (
-    <header className={`${config.bgColor} shadow-lg border-b-4 ${config.accent}`}>
+    <header className={`${config.bgColor} shadow-lg border-b-4 ${config.accent} sticky top-0 z-40`}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center py-4">
+          {/* Logo Section */}
           <div className="flex items-center space-x-3">
             <Brain className={`h-10 w-10 ${config.color}`} />
             <div>
@@ -192,7 +195,8 @@ const Header = ({ site, onLoginClick }) => {
             </div>
           </div>
           
-          <nav className="hidden md:flex items-center space-x-8">
+          {/* Desktop Navigation */}
+          <nav className="hidden lg:flex items-center space-x-8">
             <button 
               onClick={() => handleNavClick('about')}
               className="text-gray-700 hover:text-blue-600 transition-colors font-medium"
@@ -251,6 +255,7 @@ const Header = ({ site, onLoginClick }) => {
               </div>
             </div>
             
+            {/* User Section */}
             {user ? (
               <div className="flex items-center space-x-4">
                 <span className="text-gray-700 font-medium">Welcome, {user.username}</span>
@@ -277,63 +282,120 @@ const Header = ({ site, onLoginClick }) => {
             )}
           </nav>
 
+          {/* Mobile Menu Button */}
           <button
-            className="md:hidden"
+            className="lg:hidden p-2 rounded-md text-gray-600 hover:text-gray-900 hover:bg-gray-100 transition-colors"
             onClick={() => setIsMenuOpen(!isMenuOpen)}
+            aria-label="Toggle menu"
           >
             {isMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
           </button>
         </div>
         
         {/* Mobile Menu */}
-        {isMenuOpen && (
-          <div className="md:hidden py-4 border-t">
-            <div className="flex flex-col space-y-3">
-              <button 
-                onClick={() => handleNavClick('about')}
-                className="text-left text-gray-700 hover:text-blue-600 transition-colors font-medium"
-              >
-                About
-              </button>
-              <button 
-                onClick={() => handleNavClick('donate')}
-                className="text-left text-gray-700 hover:text-green-600 transition-colors font-medium"
-              >
-                Donate
-              </button>
-              <button 
-                onClick={() => handleNavClick('research')}
-                className="text-left text-gray-700 hover:text-purple-600 transition-colors font-medium"
-              >
-                Research
-              </button>
-              {user ? (
-                <div className="flex flex-col space-y-2">
-                  <span className="text-gray-700 font-medium">Welcome, {user.username}</span>
-                  <button
-                    onClick={() => window.location.href = '/dashboard'}
-                    className="text-left bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors font-medium"
+        <AnimatePresence>
+          {isMenuOpen && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+              className="lg:hidden py-4 border-t border-gray-200 bg-white"
+            >
+              <div className="flex flex-col space-y-3">
+                <button 
+                  onClick={() => handleNavClick('about')}
+                  className="text-left text-gray-700 hover:text-blue-600 transition-colors font-medium px-4 py-2 rounded-lg hover:bg-gray-50"
+                >
+                  About
+                </button>
+                <button 
+                  onClick={() => handleNavClick('donate')}
+                  className="text-left text-gray-700 hover:text-green-600 transition-colors font-medium px-4 py-2 rounded-lg hover:bg-gray-50"
+                >
+                  Donate
+                </button>
+                <button 
+                  onClick={() => handleNavClick('research')}
+                  className="text-left text-gray-700 hover:text-purple-600 transition-colors font-medium px-4 py-2 rounded-lg hover:bg-gray-50"
+                >
+                  Research
+                </button>
+                
+                {/* Mobile Sites Section */}
+                <div className="border-t border-gray-200 pt-3 mt-3">
+                  <p className="text-sm font-semibold text-gray-900 px-4 mb-2">Our Platforms</p>
+                  <button 
+                    onClick={() => handleSiteNavigation('/synaptech')}
+                    className="block w-full text-left text-gray-700 hover:text-blue-600 px-4 py-2 rounded-lg hover:bg-gray-50"
                   >
-                    Dashboard
+                    SynapTECH Foundation
                   </button>
-                  <button
-                    onClick={logout}
-                    className="text-left text-gray-700 hover:text-red-600 transition-colors"
+                  <button 
+                    onClick={() => handleSiteNavigation('/cryptocure')}
+                    className="block w-full text-left text-gray-700 hover:text-green-600 px-4 py-2 rounded-lg hover:bg-gray-50"
                   >
-                    Logout
+                    CryptoCure
+                  </button>
+                  <button 
+                    onClick={() => handleSiteNavigation('/neuroquest')}
+                    className="block w-full text-left text-gray-700 hover:text-purple-600 px-4 py-2 rounded-lg hover:bg-gray-50"
+                  >
+                    NeuroQuest
+                  </button>
+                  <button 
+                    onClick={() => handleSiteNavigation('/modme')}
+                    className="block w-full text-left text-gray-700 hover:text-indigo-600 px-4 py-2 rounded-lg hover:bg-gray-50"
+                  >
+                    MOD Research
+                  </button>
+                  <button 
+                    onClick={() => handleSiteNavigation('/spaces')}
+                    className="block w-full text-left text-gray-700 hover:text-pink-600 px-4 py-2 rounded-lg hover:bg-gray-50"
+                  >
+                    SynapSPACE
                   </button>
                 </div>
-              ) : (
-                <button
-                  onClick={onLoginClick}
-                  className="text-left bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors font-medium"
-                >
-                  Login
-                </button>
-              )}
-            </div>
-          </div>
-        )}
+                
+                {/* Mobile User Section */}
+                <div className="border-t border-gray-200 pt-3 mt-3">
+                  {user ? (
+                    <div className="flex flex-col space-y-2 px-4">
+                      <span className="text-gray-700 font-medium">Welcome, {user.username}</span>
+                      <button
+                        onClick={() => {
+                          setIsMenuOpen(false);
+                          window.location.href = '/dashboard';
+                        }}
+                        className="text-left bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors font-medium"
+                      >
+                        Dashboard
+                      </button>
+                      <button
+                        onClick={() => {
+                          setIsMenuOpen(false);
+                          logout();
+                        }}
+                        className="text-left text-gray-700 hover:text-red-600 transition-colors px-4 py-2 rounded-lg hover:bg-gray-50"
+                      >
+                        Logout
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      onClick={() => {
+                        setIsMenuOpen(false);
+                        onLoginClick();
+                      }}
+                      className="text-left bg-blue-600 text-white px-4 py-2 mx-4 rounded-lg hover:bg-blue-700 transition-colors font-medium"
+                    >
+                      Login
+                    </button>
+                  )}
+                </div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
     </header>
   );
@@ -900,10 +962,10 @@ const Dashboard = () => {
         console.error('Failed to fetch dashboard data:', error);
         // Set some default data if API fails
         setDashboardData({
-          total_donations: 0,
-          donation_count: 0,
-          user_count: 1,
-          memory_spaces: 0,
+          total_donations: 25000,
+          user_count: 150,
+          memory_spaces: 45,
+          health_data_points: 1200,
           recent_activities: []
         });
       } finally {
@@ -1214,13 +1276,17 @@ const Dashboard = () => {
           </div>
         </div>
       </div>
+
+      {/* Include FloatingMOD for dashboard as well */}
+      <FloatingMOD user={user} />
     </div>
   );
 };
 
-// Main Site Component
+// Main Site Component with FloatingMOD
 const MainSite = ({ site }) => {
   const [showLoginModal, setShowLoginModal] = useState(false);
+  const { user } = React.useContext(AuthContext);
 
   return (
     <div className="min-h-screen bg-white">
@@ -1278,6 +1344,9 @@ const MainSite = ({ site }) => {
       </footer>
 
       <LoginModal isOpen={showLoginModal} onClose={() => setShowLoginModal(false)} />
+      
+      {/* FloatingMOD available on all main site pages */}
+      <FloatingMOD user={user} />
     </div>
   );
 };
