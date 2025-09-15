@@ -66,18 +66,7 @@ namespace Plugins.Cache
 				}
 			}
 
-			set
-			{
-				TValue val;
-				if (this.TryGetValue(key, out val))
-				{
-					val = value;
-				}
-				else
-				{
-					this.TryAdd(key, value);
-				}
-			}
+			set => this.TryAdd(key, value);
 		}
 
 		/// <summary>
